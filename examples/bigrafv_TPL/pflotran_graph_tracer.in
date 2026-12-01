@@ -33,8 +33,12 @@ END
 
 
 #=========================== discretization ===================================
+# BiGraFV needs the isotropic permeability used exactly along each connection.
+# POTENTIAL (the PFLOTRAN default for unstructured grids) does this; LINEAR
+# scales it by |nx|+|ny|+|nz| (up to sqrt(3)) and must not be used.
 GRID
-  TYPE unstructured_explicit full_mesh_vol_area.uge 
+  TYPE unstructured_explicit full_mesh_vol_area.uge
+  PERM_TENSOR_TO_SCALAR_MODEL POTENTIAL
   GRAVITY 0.d0 0.d0 0.d0
 END
 
