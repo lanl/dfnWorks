@@ -62,7 +62,7 @@ for modeling subsurface flow and transport. Computers & Geosciences, 84,
 Versions
 -------------------
 
-Next release (in development)
+v2.12.4 - Current
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 - ``mapdfn_ecpm`` option ``cell_area`` (``"flat"``, ``"normal"``, ``"section"``) weights each fracture's porosity and permeability contribution by its area inside the cell instead of assuming a full cut across the cell face
@@ -70,8 +70,9 @@ Next release (in development)
 - ECPM cell tagging no longer drops horizontal fractures
 - ECPM stair-step ``correction_factor`` now uses each fracture's own normal in every cell (previously the last fracture's normal was applied everywhere); results with ``correction_factor=True`` change
 - ``mapdfn_ecpm`` now defaults to ``correction_factor=False``; with the per-fracture fix the stair-step correction raises ECPM flow well above the DFN because the cell tagging already captures the stair-stepped band. Pass ``correction_factor=True`` to restore the previous default
+- Unit tests for the ECPM upscaling (``tests/unit/test_mapdfn_ecpm.py``) and expanded Map-DFN documentation
 
-v2.12.3 - Current
+v2.12.3
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 - PFLOTRAN results are written as XML VTK (``.vtu``) files with a ParaView time series (``.pvd``) that carries the simulation times, in ``pflotran_vtu_outputs/`` (replaces legacy ``.vtk`` output in ``pflotran_vtk_outputs/``)

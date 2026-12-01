@@ -46,7 +46,7 @@ __bibtex__ = """@article{hyman2015dfnworks,
 }
 """
 
-__version__ = "2.12.3"
+__version__ = "2.12.4"
 
 __release_date__ = "01-12-2026"
 
