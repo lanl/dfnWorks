@@ -6,14 +6,14 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Setup and Running dfnWorks &mdash; dfnWorks 2.12.2 (Released 16-11-2026) documentation</title>
+  <title>Setup and Running dfnWorks &mdash; dfnWorks 2.12.4 (Released 01-12-2026) documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
 
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=430d9000"></script>
+      <script src="_static/documentation_options.js?v=9f97cf6d"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/js/theme.js"></script>
@@ -278,6 +278,13 @@ $<span class="w"> </span>python3<span class="w"> </span>run_regression.py<span c
 <p class="admonition-title">Tip</p>
 <p>After updating dfnWorks, rebuild the C++ executables (<code class="docutils literal notranslate"><span class="pre">make</span></code> in <code class="docutils literal notranslate"><span class="pre">DFNGen/</span></code> and <code class="docutils literal notranslate"><span class="pre">DFNTrans/</span></code>) before running the tests, so they use the current code.</p>
 </div>
+<p>Unit tests in <code class="docutils literal notranslate"><span class="pre">tests/unit</span></code> check individual pydfnworks functions against analytic results and need only NumPy (plus VTK for the VTU round-trip tests, which are skipped without it). They run in a few seconds and do not need the dfnWorks executables.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>$<span class="w"> </span><span class="nb">cd</span><span class="w"> </span>dfnWorks
+$<span class="w"> </span>python3<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>tests/unit<span class="w">                  </span><span class="c1"># all unit tests</span>
+$<span class="w"> </span>python3<span class="w"> </span>tests/unit/test_mapdfn_ecpm.py<span class="w">        </span><span class="c1"># one file, without pytest</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">test_mapdfn_ecpm.py</span></code> verifies the ECPM upscaling: the plane–cube section areas used by <code class="docutils literal notranslate"><span class="pre">cell_area</span></code> (known shapes, the mean section area <img class="math" src="_images/math/f9b1a5b7ae6ef3a44b10e3c211d290eca9e87e01.png" alt="1/\|\mathbf{n}\|_1"/>, and conservation of fracture area over a block of cells), the transmissivity tensor <img class="math" src="_images/math/b1ffbc32db9dfefa4bfa22b2f8e72656a66fcb37.png" alt="T(\mathbf{I} - \mathbf{n}\mathbf{n}^{\mathsf{T}})"/>, the per-fracture stair-step correction factor, and tagging of horizontal fractures.</p>
 </section>
 <section id="installation-requirements-for-native-build">
 <h3>Installation Requirements for Native Build<a class="headerlink" href="#installation-requirements-for-native-build" title="Link to this heading"></a></h3>

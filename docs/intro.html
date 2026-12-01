@@ -6,14 +6,14 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Welcome To dfnWorks &mdash; dfnWorks 2.12.2 (Released 16-11-2026) documentation</title>
+  <title>Welcome To dfnWorks &mdash; dfnWorks 2.12.4 (Released 01-12-2026) documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
 
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=430d9000"></script>
+      <script src="_static/documentation_options.js?v=9f97cf6d"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/js/theme.js"></script>
@@ -48,8 +48,9 @@
 <li class="toctree-l2"><a class="reference internal" href="#obtaining-dfnworks">Obtaining dfnWorks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#citing-dfnworks">Citing dfnWorks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#versions">Versions</a><ul>
-<li class="toctree-l3"><a class="reference internal" href="#next-release-in-development">Next release (in development)</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#v2-12-current-v2-12-2">v2.12 - Current (v2.12.2)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#v2-12-4-current">v2.12.4 - Current</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#v2-12-3">v2.12.3</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#v2-12-2">v2.12.2</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#v2-10">v2.10</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#v2-9">v2.9</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#v2-8">v2.8</a></li>
@@ -171,16 +172,31 @@ and Viswanathan, Hari S},
 </section>
 <section id="versions">
 <h2>Versions<a class="headerlink" href="#versions" title="Link to this heading"></a></h2>
-<section id="next-release-in-development">
-<h3>Next release (in development)<a class="headerlink" href="#next-release-in-development" title="Link to this heading"></a></h3>
+<section id="v2-12-4-current">
+<h3>v2.12.4 - Current<a class="headerlink" href="#v2-12-4-current" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">mapdfn_ecpm</span></code> option <code class="docutils literal notranslate"><span class="pre">cell_area</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;flat&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;normal&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;section&quot;</span></code>) weights each fracture’s porosity and permeability contribution by its area inside the cell instead of assuming a full cut across the cell face</p></li>
+<li><p>ECPM anisotropic permeability computed directly as <img class="math" src="_images/math/b1ffbc32db9dfefa4bfa22b2f8e72656a66fcb37.png" alt="T(\mathbf{I} - \mathbf{n}\mathbf{n}^{\mathsf{T}})"/>; fixes the sign of the off-diagonal terms (<code class="docutils literal notranslate"><span class="pre">lump_diag_terms=True</span></code>) and NaN permeability for horizontal fractures</p></li>
+<li><p>ECPM cell tagging no longer drops horizontal fractures</p></li>
+<li><p>ECPM stair-step <code class="docutils literal notranslate"><span class="pre">correction_factor</span></code> now uses each fracture’s own normal in every cell (previously the last fracture’s normal was applied everywhere); results with <code class="docutils literal notranslate"><span class="pre">correction_factor=True</span></code> change</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">mapdfn_ecpm</span></code> now defaults to <code class="docutils literal notranslate"><span class="pre">correction_factor=False</span></code>; with the per-fracture fix the stair-step correction raises ECPM flow well above the DFN because the cell tagging already captures the stair-stepped band. Pass <code class="docutils literal notranslate"><span class="pre">correction_factor=True</span></code> to restore the previous default</p></li>
+<li><p>Unit tests for the ECPM upscaling (<code class="docutils literal notranslate"><span class="pre">tests/unit/test_mapdfn_ecpm.py</span></code>) and expanded Map-DFN documentation</p></li>
+</ul>
+</section>
+<section id="v2-12-3">
+<h3>v2.12.3<a class="headerlink" href="#v2-12-3" title="Link to this heading"></a></h3>
 <ul class="simple">
 <li><p>PFLOTRAN results are written as XML VTK (<code class="docutils literal notranslate"><span class="pre">.vtu</span></code>) files with a ParaView time series (<code class="docutils literal notranslate"><span class="pre">.pvd</span></code>) that carries the simulation times, in <code class="docutils literal notranslate"><span class="pre">pflotran_vtu_outputs/</span></code> (replaces legacy <code class="docutils literal notranslate"><span class="pre">.vtk</span></code> output in <code class="docutils literal notranslate"><span class="pre">pflotran_vtk_outputs/</span></code>)</p></li>
 <li><p>New <code class="docutils literal notranslate"><span class="pre">inp2vtu</span></code> and <code class="docutils literal notranslate"><span class="pre">parse_pflotran_vtk</span></code>; <code class="docutils literal notranslate"><span class="pre">inp2vtk_python</span></code> and <code class="docutils literal notranslate"><span class="pre">parse_pflotran_vtk_python</span></code> are deprecated aliases</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">pyvtk</span></code> is no longer a dependency</p></li>
+<li><p>UGE mesh check treats round-off-level negative volumes and areas as zero instead of rejecting the mesh, and accepts degenerate Voronoi edges with rFram off</p></li>
+<li><p>End-to-end regression suite (<code class="docutils literal notranslate"><span class="pre">tests/regression</span></code>)</p></li>
+<li><p>DFNGen computes user-polygon centers and radii from their vertices</p></li>
+<li><p>Fixes: rectangular Bingham families, log-normal parameter docs, output-report radius curve, <code class="docutils literal notranslate"><span class="pre">make</span></code> rebuild of DFNGen; <code class="docutils literal notranslate"><span class="pre">pandas</span></code> declared and Python 3.10 required</p></li>
 </ul>
 </section>
-<section id="v2-12-current-v2-12-2">
-<h3>v2.12 - Current (v2.12.2)<a class="headerlink" href="#v2-12-current-v2-12-2" title="Link to this heading"></a></h3>
+<section id="v2-12-2">
+<h3>v2.12.2<a class="headerlink" href="#v2-12-2" title="Link to this heading"></a></h3>
 <ul class="simple">
 <li><p>dfnGraph reorganized into subpackages (construction, attributes, flow, transport, algorithms, io)</p></li>
 <li><p>Doolaeghe et al. size-aware edge conductance models for graph flow (new default), with multiple-paths corrections</p></li>
@@ -339,6 +355,7 @@ description of some applications of the dfnWorks suite.</p>
 <li><p>Thomas Sherman (University of Notre Dame)</p></li>
 <li><p>Johannes Krotz  (Oregon State University)</p></li>
 <li><p>Yu Chen</p></li>
+<li><p>Rosie Leone (Sandia National Laboratories)</p></li>
 </ul>
 </section>
 </section>

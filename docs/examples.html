@@ -6,14 +6,14 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Examples &mdash; dfnWorks 2.12.2 (Released 16-11-2026) documentation</title>
+  <title>Examples &mdash; dfnWorks 2.12.4 (Released 01-12-2026) documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
 
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=430d9000"></script>
+      <script src="_static/documentation_options.js?v=9f97cf6d"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/js/theme.js"></script>
@@ -249,6 +249,7 @@ Trajectories can be visualized by loading the files part_*.inp, in the folder ou
 <h3>Example: mapdfn<a class="headerlink" href="#example-mapdfn" title="Link to this heading"></a></h3>
 <p>Location: examples/mapdfn/</p>
 <p>Maps a 1 km DFN with three stochastic families and four deterministic fractures onto a uniform equivalent continuous porous medium (ECPM) grid with <code class="docutils literal notranslate"><span class="pre">mapdfn_ecpm</span></code>, then runs PFLOTRAN flow and transport on the continuum grid.</p>
+<p>The example uses the default flat-cut mapping, in which every fracture in a tagged cell is treated as a full cut across the cell. Pass <code class="docutils literal notranslate"><span class="pre">cell_area=&quot;section&quot;</span></code> to <code class="docutils literal notranslate"><span class="pre">mapdfn_ecpm</span></code> to weight each fracture by its area inside the cell, which keeps the ECPM fracture pore volume close to the DFN’s (see <a class="reference internal" href="pydfnGen.html#mapdfn-cell-area"><span class="std std-ref">Fracture–cell area weighting</span></a>).</p>
 </section>
 </section>
 </section>

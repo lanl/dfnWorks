@@ -5,14 +5,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_ecpm &mdash; dfnWorks 2.12.2 (Released 16-11-2026) documentation</title>
+  <title>pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_ecpm &mdash; dfnWorks 2.12.4 (Released 01-12-2026) documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/css/theme.css?v=9edc463e" />
 
   
       <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../../_static/documentation_options.js?v=430d9000"></script>
+      <script src="../../../../../_static/documentation_options.js?v=9f97cf6d"></script>
       <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/js/theme.js"></script>
@@ -88,33 +88,20 @@
              
   <h1>Source code for pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_ecpm</h1><div class="highlight"><pre>
 <span></span><span class="sd">&#39;&#39;&#39;</span>
-<span class="sd">   mapdfn2pflotran.py</span>
+<span class="sd">   mapdfn_ecpm.py</span>
 
-<span class="sd">   Call methods in mapdfn.py to take output of dfnWorks-Version2.0, create</span>
-<span class="sd">   equivalent continuous porous medium representation, and write parameters</span>
-<span class="sd">   (permeability, porosity, tortuosity) to files for use with PFLOTRAN.</span>
+<span class="sd">   Map a DFN onto a uniform grid of cubic cells to create an equivalent</span>
+<span class="sd">   continuous porous medium (ECPM), and write porosity, permeability, and</span>
+<span class="sd">   tortuosity to HDF5 files for PFLOTRAN.</span>
 
-<span class="sd">   Usage: Edit values for origin, nx, ny, nz, d, k_background, bulk_por,</span>
-<span class="sd">          tortuosity factor, and h5origin.</span>
-<span class="sd">          Paths and filenames are hardwired and may also need to be checked.</span>
-<span class="sd">          As written, they assume script is being called from a subdirectory.</span>
-<span class="sd">          Then: python mapdfn2pflotran.py</span>
-
-<span class="sd">   Dependencies: mapdfn.py</span>
-<span class="sd">                 numpy</span>
-<span class="sd">                 h5py</span>
-
-<span class="sd">   Author: </span>
-
-<span class="sd">   Date: 07/13/18</span>
-<span class="sd">   SAND Number: SAND2018-7605 O</span>
-
+<span class="sd">   Originally mapdfn2pflotran.py, SAND2018-7605 O (07/13/18).</span>
 <span class="sd">&#39;&#39;&#39;</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_upscale</span><span class="w"> </span><span class="kn">import</span> <span class="n">mapdfn_porosity</span><span class="p">,</span> <span class="n">mapdfn_perm_iso</span><span class="p">,</span> <span class="n">mapdfn_perm_aniso</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_io</span><span class="w"> </span><span class="kn">import</span> <span class="n">write_h5_files</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_helper_functions</span><span class="w"> </span><span class="kn">import</span> <span class="n">setup_output_dir</span><span class="p">,</span> <span class="n">setup_domain</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_cell_area</span><span class="w"> </span><span class="kn">import</span> <span class="n">mapdfn_cell_weights</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pydfnworks.general.logging</span><span class="w"> </span><span class="kn">import</span> <span class="n">initialize_log_file</span><span class="p">,</span> <span class="n">print_log</span>
 
 
@@ -127,33 +114,61 @@
                 <span class="n">matrix_on</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
                 <span class="n">tortuosity_factor</span><span class="o">=</span><span class="mf">0.001</span><span class="p">,</span>
                 <span class="n">lump_diag_terms</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-                <span class="n">correction_factor</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-                <span class="n">output_dir</span><span class="o">=</span><span class="s2">&quot;mapdfn_ecpm&quot;</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot; This script takes the top-level directory of the dfn and maps it to an ecpm, saving the ecpm files in that directory</span>
-<span class="sd">  </span>
+                <span class="n">correction_factor</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+                <span class="n">output_dir</span><span class="o">=</span><span class="s2">&quot;mapdfn_ecpm&quot;</span><span class="p">,</span>
+                <span class="n">cell_area</span><span class="o">=</span><span class="s2">&quot;flat&quot;</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Map the DFN onto a uniform grid of cubic cells (ECPM) and write porosity, permeability, tortuosity, and material files for PFLOTRAN to output_dir.</span>
+
 <span class="sd">    Parameters</span>
 <span class="sd">    -----------------</span>
 <span class="sd">        self : dfnWorks object</span>
-<span class="sd">        </span>
+
 <span class="sd">        matrix_perm : float</span>
-<span class="sd">            permeability of the matrix cells without fratures </span>
+<span class="sd">            permeability (m^2) of cells that no fracture crosses, also added</span>
+<span class="sd">            in parallel to fracture cells</span>
+
+<span class="sd">        matrix_porosity : float</span>
+<span class="sd">            porosity of cells that no fracture crosses</span>
 
 <span class="sd">        cell_size : float</span>
-<span class="sd">            The cell size (meters) to use for the meshing</span>
+<span class="sd">            Edge length (m) of the cubic cells. Must divide each domain</span>
+<span class="sd">            dimension evenly.</span>
 
 <span class="sd">        matrix_on : bool</span>
-<span class="sd">            Default is False</span>
+<span class="sd">            If False (default), cells that no fracture crosses get material</span>
+<span class="sd">            ID 0 in materials.h5 so PFLOTRAN can make them inactive. If True,</span>
+<span class="sd">            all cells are active.</span>
 
 <span class="sd">        tortuosity_factor : float</span>
+<span class="sd">            Tortuosity written to tortuosity.h5 is tortuosity_factor divided</span>
+<span class="sd">            by the cell porosity. Default is 0.001.</span>
 
 <span class="sd">        lump_diag_terms : bool</span>
-<span class="sd">            Deault is False</span>
+<span class="sd">            If True, sum each row of the fracture transmissivity tensor</span>
+<span class="sd">            (including off-diagonal terms) onto the diagonal. Default is False,</span>
+<span class="sd">            which keeps only the diagonal.</span>
 
 <span class="sd">        correction_factor : boolean</span>
-<span class="sd">            Apply stairstep correction from EDFM to  not applied to permeability</span>
+<span class="sd">            Apply the stair-step correction of Sweeney et al. (2019) to the</span>
+<span class="sd">            anisotropic permeability. For each axis, the factor ranges from 1</span>
+<span class="sd">            (fracture normal aligned with or perpendicular to the axis) to</span>
+<span class="sd">            2*sqrt(2) (normal at 45 degrees), using the fracture in the cell</span>
+<span class="sd">            whose normal is closest to 45 degrees. Only applied with</span>
+<span class="sd">            cell_area = &quot;flat&quot;. Default is False: the mapping tags every cell</span>
+<span class="sd">            the fracture plane passes through, so the flat-cut mapping already</span>
+<span class="sd">            overestimates conductance, and the correction increases it further.</span>
 
 <span class="sd">        output_dir : string</span>
 <span class="sd">            output directory</span>
+
+<span class="sd">        cell_area : string</span>
+<span class="sd">            How much of each tagged cell a fracture is assumed to cover.</span>
+<span class="sd">            &quot;flat&quot; (default) treats every fracture as a full cut across the</span>
+<span class="sd">            cell face (area d**2). &quot;normal&quot; weights each fracture by the mean</span>
+<span class="sd">            plane--cube section area ``d**2 / ||n||_1``. &quot;section&quot; uses the exact</span>
+<span class="sd">            area of the fracture plane inside each cell, computed from the</span>
+<span class="sd">            fracture normal and the cell-center offset. For &quot;normal&quot; and</span>
+<span class="sd">            &quot;section&quot; the correction_factor is not applied.</span>
 
 <span class="sd">        </span>
 <span class="sd">    Returns</span>
@@ -174,7 +189,9 @@
 
 <span class="sd">    Notes</span>
 <span class="sd">    -----------------</span>
-
+<span class="sd">        Output files in output_dir: mapdfn.h5 (all fields, for ParaView),</span>
+<span class="sd">        porosity.h5, isotropic_k.h5, anisotropic_k.h5, tortuosity.h5, and</span>
+<span class="sd">        materials.h5.</span>
 
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">print_log</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
@@ -196,11 +213,24 @@
     <span class="n">cell_fracture_id</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">mapdfn_tag_cells</span><span class="p">(</span><span class="n">origin</span><span class="p">,</span> <span class="n">num_cells</span><span class="p">,</span> <span class="n">nx</span><span class="p">,</span> <span class="n">ny</span><span class="p">,</span> <span class="n">nz</span><span class="p">,</span>
                                              <span class="n">cell_size</span><span class="p">)</span>
 
+    <span class="c1"># fracture-cell area weights (None keeps the flat-cut mapping)</span>
+    <span class="n">cell_fracture_weight</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="n">cell_area</span> <span class="o">!=</span> <span class="s2">&quot;flat&quot;</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">correction_factor</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">print_log</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">&quot;--&gt; Warning: correction_factor is calibrated for the flat-cut mapping and is not applied with cell_area = &#39;</span><span class="si">{</span><span class="n">cell_area</span><span class="si">}</span><span class="s2">&#39;&quot;</span><span class="p">,</span>
+                <span class="s1">&#39;warning&#39;</span><span class="p">)</span>
+            <span class="n">correction_factor</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="n">cell_fracture_weight</span> <span class="o">=</span> <span class="n">mapdfn_cell_weights</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cell_fracture_id</span><span class="p">,</span>
+                                                   <span class="n">origin</span><span class="p">,</span> <span class="n">nx</span><span class="p">,</span> <span class="n">ny</span><span class="p">,</span> <span class="n">cell_size</span><span class="p">,</span>
+                                                   <span class="n">cell_area</span><span class="p">)</span>
+
     <span class="n">porosity</span><span class="p">,</span> <span class="n">k_iso</span><span class="p">,</span> <span class="n">k_aniso</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">mapdfn_upscale</span><span class="p">(</span><span class="n">num_cells</span><span class="p">,</span> <span class="n">cell_fracture_id</span><span class="p">,</span>
                                                    <span class="n">cell_size</span><span class="p">,</span> <span class="n">matrix_porosity</span><span class="p">,</span>
                                                    <span class="n">matrix_perm</span><span class="p">,</span>
                                                    <span class="n">lump_diag_terms</span><span class="p">,</span>
-                                                   <span class="n">correction_factor</span><span class="p">)</span>
+                                                   <span class="n">correction_factor</span><span class="p">,</span>
+                                                   <span class="n">cell_fracture_weight</span><span class="p">)</span>
 
     <span class="c1"># write evereything to files</span>
     <span class="n">write_h5_files</span><span class="p">(</span><span class="n">filenames</span><span class="p">,</span> <span class="n">nx</span><span class="p">,</span> <span class="n">ny</span><span class="p">,</span> <span class="n">nz</span><span class="p">,</span> <span class="n">cell_size</span><span class="p">,</span> <span class="n">cell_fracture_id</span><span class="p">,</span> <span class="n">k_iso</span><span class="p">,</span>
