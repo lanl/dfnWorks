@@ -62,14 +62,18 @@ for modeling subsurface flow and transport. Computers & Geosciences, 84,
 Versions
 -------------------
 
-Next release (in development)
+v2.12.3 - Current
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 - PFLOTRAN results are written as XML VTK (``.vtu``) files with a ParaView time series (``.pvd``) that carries the simulation times, in ``pflotran_vtu_outputs/`` (replaces legacy ``.vtk`` output in ``pflotran_vtk_outputs/``)
 - New ``inp2vtu`` and ``parse_pflotran_vtk``; ``inp2vtk_python`` and ``parse_pflotran_vtk_python`` are deprecated aliases
 - ``pyvtk`` is no longer a dependency
+- UGE mesh check treats round-off-level negative volumes and areas as zero instead of rejecting the mesh, and accepts degenerate Voronoi edges with rFram off
+- End-to-end regression suite (``tests/regression``)
+- DFNGen computes user-polygon centers and radii from their vertices
+- Fixes: rectangular Bingham families, log-normal parameter docs, output-report radius curve, ``make`` rebuild of DFNGen; ``pandas`` declared and Python 3.10 required
 
-v2.12 - Current (v2.12.2)
+v2.12.2
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 - dfnGraph reorganized into subpackages (construction, attributes, flow, transport, algorithms, io)
