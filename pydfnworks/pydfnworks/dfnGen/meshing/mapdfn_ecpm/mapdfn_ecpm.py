@@ -1,25 +1,11 @@
 '''
-   mapdfn2pflotran.py
+   mapdfn_ecpm.py
 
-   Call methods in mapdfn.py to take output of dfnWorks-Version2.0, create
-   equivalent continuous porous medium representation, and write parameters
-   (permeability, porosity, tortuosity) to files for use with PFLOTRAN.
+   Map a DFN onto a uniform grid of cubic cells to create an equivalent
+   continuous porous medium (ECPM), and write porosity, permeability, and
+   tortuosity to HDF5 files for PFLOTRAN.
 
-   Usage: Edit values for origin, nx, ny, nz, d, k_background, bulk_por,
-          tortuosity factor, and h5origin.
-          Paths and filenames are hardwired and may also need to be checked.
-          As written, they assume script is being called from a subdirectory.
-          Then: python mapdfn2pflotran.py
-
-   Dependencies: mapdfn.py
-                 numpy
-                 h5py
-
-   Author: 
-
-   Date: 07/13/18
-   SAND Number: SAND2018-7605 O
-
+   Originally mapdfn2pflotran.py, SAND2018-7605 O (07/13/18).
 '''
 import time
 
@@ -40,22 +26,31 @@ def mapdfn_ecpm(self,
                 correction_factor=False,
                 output_dir="mapdfn_ecpm",
                 cell_area="flat"):
-    """ This script takes the top-level directory of the dfn and maps it to an ecpm, saving the ecpm files in that directory
-  
+    """ Map the DFN onto a uniform grid of cubic cells (ECPM) and write porosity, permeability, tortuosity, and material files for PFLOTRAN to output_dir.
+
     Parameters
     -----------------
         self : dfnWorks object
-        
+
         matrix_perm : float
-            permeability of the matrix cells without fratures 
+            permeability (m^2) of cells that no fracture crosses, also added
+            in parallel to fracture cells
+
+        matrix_porosity : float
+            porosity of cells that no fracture crosses
 
         cell_size : float
-            The cell size (meters) to use for the meshing
+            Edge length (m) of the cubic cells. Must divide each domain
+            dimension evenly.
 
         matrix_on : bool
-            Default is False
+            If False (default), cells that no fracture crosses get material
+            ID 0 in materials.h5 so PFLOTRAN can make them inactive. If True,
+            all cells are active.
 
         tortuosity_factor : float
+            Tortuosity written to tortuosity.h5 is tortuosity_factor divided
+            by the cell porosity. Default is 0.001.
 
         lump_diag_terms : bool
             If True, sum each row of the fracture transmissivity tensor
@@ -103,7 +98,9 @@ def mapdfn_ecpm(self,
 
     Notes
     -----------------
-
+        Output files in output_dir: mapdfn.h5 (all fields, for ParaView),
+        porosity.h5, isotropic_k.h5, anisotropic_k.h5, tortuosity.h5, and
+        materials.h5.
 
     """
     self.print_log("\n")

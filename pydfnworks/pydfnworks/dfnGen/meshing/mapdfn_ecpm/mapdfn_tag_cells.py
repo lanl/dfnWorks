@@ -1,17 +1,10 @@
 '''
-   mapdfn.py
+   mapdfn_tag_cells.py
 
-   Take output of dfnWorks-Version2.0:
-   normal_vectors.dat, translations.dat, radii_Final.dat,
-   perm.dat, aperture.dat
-   and map dfn into a regular grid for continuous porous medium representation
-
-   Usage: Call the methods in this script with map.py
+   Identify the fractures that cross each cell of the ECPM grid, from the
+   fracture normals, centers, and radii.
 
    Dependencies: transformations.py copyright Christoph Gohlke and UC Regents
-                 numpy
-                 h5py
-                 time
 
    Authors: Emily Stein (ergiamb@sandia.gov)
             Kris Kuhlman (klkuhl@sandia.gov)
@@ -107,8 +100,9 @@ def mapdfn_tag_cells(self, origin, num_cells, nx, ny, nz, cell_size):
     """ Identify intersecting fractures for each cell of the ECPM domain.
     Extent of ECPM domain is determined by nx,ny,nz, and d (see below).
     ECPM domain can be smaller than the DFN domain.
-    Return numpy array (fracture) that contains for each cell:
-    number of intersecting fractures followed by each intersecting fracture id.
+    A cell is tagged with a fracture when the cell center lies within the
+    fracture radius (measured in the fracture plane) and the fracture plane
+    separates the cell corners.
 
     Parameters
     -----------------

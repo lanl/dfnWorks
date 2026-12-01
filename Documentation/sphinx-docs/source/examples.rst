@@ -195,3 +195,5 @@ Example: mapdfn
 Location: examples/mapdfn/
 
 Maps a 1 km DFN with three stochastic families and four deterministic fractures onto a uniform equivalent continuous porous medium (ECPM) grid with ``mapdfn_ecpm``, then runs PFLOTRAN flow and transport on the continuum grid.
+
+The example uses the default flat-cut mapping, in which every fracture in a tagged cell is treated as a full cut across the cell. Pass ``cell_area="section"`` to ``mapdfn_ecpm`` to weight each fracture by its area inside the cell, which keeps the ECPM fracture pore volume close to the DFN's (see :ref:`mapdfn-cell-area`).

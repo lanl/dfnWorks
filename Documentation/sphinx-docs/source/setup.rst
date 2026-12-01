@@ -241,6 +241,16 @@ The command exits with code 0 only if every case is PASS or SKIP. See ``tests/re
 
 .. tip:: After updating dfnWorks, rebuild the C++ executables (``make`` in ``DFNGen/`` and ``DFNTrans/``) before running the tests, so they use the current code.
 
+Unit tests in ``tests/unit`` check individual pydfnworks functions against analytic results and need only NumPy (plus VTK for the VTU round-trip tests, which are skipped without it). They run in a few seconds and do not need the dfnWorks executables.
+
+.. code-block:: bash
+
+    $ cd dfnWorks
+    $ python3 -m pytest tests/unit                  # all unit tests
+    $ python3 tests/unit/test_mapdfn_ecpm.py        # one file, without pytest
+
+``test_mapdfn_ecpm.py`` verifies the ECPM upscaling: the plane--cube section areas used by ``cell_area`` (known shapes, the mean section area :math:`1/\|\mathbf{n}\|_1`, and conservation of fracture area over a block of cells), the transmissivity tensor :math:`T(\mathbf{I} - \mathbf{n}\mathbf{n}^{\mathsf{T}})`, the per-fracture stair-step correction factor, and tagging of horizontal fractures.
+
 Installation Requirements for Native Build
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 Tools that you will need to run the dfnWorks work flow are described in 
