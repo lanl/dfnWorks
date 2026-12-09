@@ -26,6 +26,7 @@ STAGE_REQUIRES = {
     "udfm": ["lagrit"],
     "ecpm": [],
     "stress": [],
+    "bigrafv": [],
 }
 
 

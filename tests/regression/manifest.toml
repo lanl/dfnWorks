@@ -8,7 +8,7 @@
 # output_dir   basename of the DFN jobname inside the copy (default "output")
 # stages       which metric extractors / expected outputs apply:
 #              gen, report, mesh, mesh_visual, dfm, pflotran, fehm, dfntrans,
-#              graph_flow, graph_transport, udfm, ecpm, stress.
+#              graph_flow, graph_transport, udfm, ecpm, stress, bigrafv.
 #              "stage:dir" reads that stage's files from <scratch>/<dir>
 #              instead of output_dir (for drivers with several job dirs).
 # requires     preflight keys; derived from stages unless given
@@ -188,6 +188,15 @@ tier = "modest"
 source = "bingham_distribution"
 stages = ["gen", "report"]
 timeout = 1200
+
+[cases.bigrafv_TPL]
+tier = "modest"
+source = "bigrafv_TPL"
+# BiGraFV: the bipartite graph written as a PFLOTRAN explicit unstructured grid
+# (one cell per fracture), then a steady pressure solve and a tracer restart.
+stages = ["gen", "bigrafv", "pflotran"]
+expect_files = ["output/dfn_properties.h5", "output/altered_cells_df.dat"]
+timeout = 900
 
 # ---------------------------------------------------------------- advanced
 # Large or long workflows: mapdfn ECPM on a km-scale network, finite matrix
