@@ -36,13 +36,14 @@ def write_ex(filename, rows):
             g.write(f"{int(node_i)}\t{x:.16e}\t{y:.16e}\t{z:.16e}\t{area:.16e}\n")
 
 
-def write_boundary_ex_files(cells_df, omega=0.01, area_per_dist=1e-2):
+def write_boundary_ex_files(cells_df, boundary_shift=0.01,
+                            boundary_area_per_dist=1e-2):
     """
     Write one ``.ex`` boundary file for each of the six domain faces.
 
     Each boundary helper cell in ``cells_df`` gets one face. The face point
     is the helper cell point moved outward, away from its parent cell
-    center, by a fraction ``omega``.
+    center, by a fraction ``boundary_shift``.
 
     Parameters
     ----------
@@ -57,17 +58,19 @@ def write_boundary_ex_files(cells_df, omega=0.01, area_per_dist=1e-2):
           ``NaN`` for fracture cells.
         - ``parent_cell_id``: id of the fracture cell the helper cell
           belongs to.
-    omega : float, optional
+    boundary_shift : float, optional
         Outward shift as a fraction of the distance from the parent cell
         center. ``0.01`` moves the point 1 % farther out. Default is ``0.01``.
-    area_per_dist : float, optional
+    boundary_area_per_dist : float, optional
         Face area per unit distance [m]. Each face gets area
-        ``area_per_dist * d``, where ``d`` is the distance from the helper
+        ``boundary_area_per_dist * d``, where ``d`` is the distance from the helper
         cell point to its face point. Default is ``1e-2``.
 
     Returns
     -------
-    None
+    dict
+        ``{neg_id: [(node_i, x, y, z, area), ...]}``, the rows written to
+        each file.
 
     Notes
     -----
@@ -91,8 +94,9 @@ def write_boundary_ex_files(cells_df, omega=0.01, area_per_dist=1e-2):
 
         P_{\\text{shifted}} = X_1 + (1 + \\omega)(P - X_1)
 
-    The face area is :math:`A = R\\,d` with :math:`R` = ``area_per_dist``
-    and :math:`d = |P_{\\text{shifted}} - P| = \\omega |P - X_1|`. This
+    where :math:`\\omega` = ``boundary_shift``. The face area is
+    :math:`A = R\\,d` with :math:`R` = ``boundary_area_per_dist`` and
+    :math:`d = |P_{\\text{shifted}} - P| = \\omega |P - X_1|`. This
     gives every boundary face the same conductance per unit permeability,
     :math:`A/d = R`. A large fixed area on faces this close to the cell
     makes the boundary connection far too strong: the outflow is quantised
@@ -138,13 +142,13 @@ def write_boundary_ex_files(cells_df, omega=0.01, area_per_dist=1e-2):
         ], dtype=float)
 
         P = np.array([row["x"], row["y"], row["z"]], dtype=float)
-        P_shifted = X1 + (1.0 + omega) * (P - X1)
+        P_shifted = X1 + (1.0 + boundary_shift) * (P - X1)
 
         dist = float(np.linalg.norm(P_shifted - P))
         if dist == 0.0:
             local_print_log(
                 f"Error. Boundary face for cell {int(row['id'])} is at zero distance "
-                "from the cell, so its area would be zero. Check that omega > 0 and "
+                "from the cell, so its area would be zero. Check that boundary_shift > 0 and "
                 "that the boundary point is not at the fracture center.", 'error')
 
         boundary_rows[neg_id].append((
@@ -152,14 +156,16 @@ def write_boundary_ex_files(cells_df, omega=0.01, area_per_dist=1e-2):
             float(P_shifted[0]),
             float(P_shifted[1]),
             float(P_shifted[2]),
-            area_per_dist * dist,
+            boundary_area_per_dist * dist,
         ))
 
     for name, neg_id in BOUNDARY_NAME_TO_NEG_ID.items():
         write_ex(f"boundary_{name}.ex", boundary_rows[neg_id])
+    return boundary_rows
 
 
-def write_boundary_ex(cells_df, omega=0.01, area_per_dist=1e-2):
+def write_boundary_ex(cells_df, boundary_shift=0.01,
+                      boundary_area_per_dist=1e-2):
     """
     Write all six boundary ``.ex`` files.
 
@@ -170,18 +176,20 @@ def write_boundary_ex(cells_df, omega=0.01, area_per_dist=1e-2):
     cells_df : pandas.DataFrame
         Cell table with fracture cells and boundary helper cells. See
         :func:`write_boundary_ex_files` for the columns used.
-    omega : float, optional
+    boundary_shift : float, optional
         Outward shift of each face point. Default is ``0.01``.
-    area_per_dist : float, optional
+    boundary_area_per_dist : float, optional
         Face area per unit distance [m]. Default is ``1e-2``.
 
     Returns
     -------
-    None
+    dict
+        ``{neg_id: [(node_i, x, y, z, area), ...]}``, the rows written to
+        each file.
 
     See Also
     --------
     write_boundary_ex_files : Does the work.
     write_ex : Writes one ``.ex`` file.
     """
-    write_boundary_ex_files(cells_df, omega=omega, area_per_dist=area_per_dist)
+    return write_boundary_ex_files(cells_df, boundary_shift=boundary_shift, boundary_area_per_dist=boundary_area_per_dist)

@@ -105,12 +105,15 @@ def add_boundary_nodes_as_conns(self, G, altered_cells_df, conns_df, boundaries_
     """
     Append boundary connections to the internal connection table.
 
-    In dfnWorks ``.uge`` files a boundary connection meets the fracture at
-    its cell center, so the half-cell between the boundary point and the
-    center is missing. To fix this, each boundary point is moved 1 % of the
-    way toward its parent cell center. The connection area is the boundary
-    intersection length times the fracture aperture. Each boundary row is
-    then matched to its helper cell from :func:`add_boundary_nodes_as_cells`.
+    Each boundary row connects a helper cell from
+    :func:`add_boundary_nodes_as_cells` to its parent fracture cell. The
+    graph node of the connection is the boundary point, which is also the
+    helper cell center, so :func:`compute_graph_to_pflotran_geometries`
+    places the face point at the midpoint between the helper cell and the
+    fracture center. The helper cell has its parent fracture's
+    permeability, so the face position does not change the flow. The
+    connection area is the boundary intersection length times the fracture
+    aperture.
 
     Parameters
     ----------
@@ -146,22 +149,10 @@ def add_boundary_nodes_as_conns(self, G, altered_cells_df, conns_df, boundaries_
     boundaries_df_copy['z_orig'] = boundaries_df_copy['z']
     boundaries_df_copy['length_orig'] = boundaries_df_copy['length']
 
+    # connection area = boundary intersection length x fracture aperture
     for i in range(1, self.num_frac + 1):
         if i in boundaries_df_copy['id'].values:
-            X1 = np.array(altered_cells_df_copy.loc[altered_cells_df_copy['id'] == i,
-                                                    ['x', 'y', 'z']].values[0])
-
             mask = boundaries_df_copy['id'] == i
-
-            midpoints = boundaries_df_copy.loc[mask, ['x', 'y', 'z']].apply(
-                lambda row: np.array(row) + 0.01 * (X1 - np.array(row)),
-                axis=1,
-                result_type='expand')
-            midpoints.columns = ['x', 'y', 'z']
-            boundaries_df_copy.loc[mask, 'x'] = midpoints['x'].values
-            boundaries_df_copy.loc[mask, 'y'] = midpoints['y'].values
-            boundaries_df_copy.loc[mask, 'z'] = midpoints['z'].values
-
             boundaries_df_copy.loc[mask, "length"] *= G.nodes[i]['aperture']
 
     boundary_cells = altered_cells_df_copy.loc[
@@ -189,19 +180,47 @@ def add_boundary_nodes_as_conns(self, G, altered_cells_df, conns_df, boundaries_
     return conns_df_updated
 
 
+def polygon_centroid(points):
+    """
+    Area-weighted centroid of a planar polygon.
+
+    Parameters
+    ----------
+    points : numpy.ndarray
+        Polygon vertices in order, shape ``(n, 3)``.
+
+    Returns
+    -------
+    numpy.ndarray or None
+        Centroid ``[x, y, z]``, or ``None`` if the polygon has zero area.
+    """
+    p0 = points[0]
+    centroid = np.zeros(3)
+    total_area = 0.0
+    for k in range(1, len(points) - 1):
+        area = 0.5 * np.linalg.norm(np.cross(points[k] - p0, points[k + 1] - p0))
+        centroid += area * (p0 + points[k] + points[k + 1]) / 3.0
+        total_area += area
+    if total_area == 0.0:
+        return None
+    return centroid / total_area
+
+
 def make_cell_data_frame(self, G):
     """
     Build the fracture cell table, one cell per fracture.
 
     The cell volume is fracture surface area times aperture, and the cell
-    center is the fracture center. Both are also stored on the graph as
+    center is the area-weighted centroid of the fracture's final
+    (truncated) polygon. Both are also stored on the graph as
     ``G.nodes[i]['volume']`` and ``G.nodes[i]['center']``.
 
     Parameters
     ----------
     self : object
-        DFN Class. ``surface_area``, ``aperture``, ``centers`` and
-        ``num_frac`` must be set.
+        DFN Class. ``surface_area``, ``aperture``, ``polygons`` and
+        ``num_frac`` must be set. ``polygons`` is read from
+        ``dfnGen_output/polygons.dat`` if it is not loaded.
     G : networkx.Graph
         Bipartite graph of the DFN. Fracture ``i`` (1-based) must be the
         node ``G.nodes[i]``.
@@ -214,12 +233,30 @@ def make_cell_data_frame(self, G):
     Notes
     -----
     This function sets ``self.volume`` on the DFN object.
+
+    The pre-truncation fracture center (``self.centers``, from
+    ``translations.dat``) is not used, because for a truncated fracture it
+    can lie outside the fracture and the domain. The centroid of a
+    truncated polygon is always inside the fracture and the domain, so
+    boundary ``.ex`` faces always fall outside the domain. Logs an error
+    and exits if a polygon has zero area.
     """
     self.volume = self.surface_area * self.aperture
 
+    # Cell centers are the centroids of the final (truncated) fracture polygons.
+    # self.centers holds the pre-truncation translations, which can lie outside
+    # the domain for truncated fractures, so they are not used here.
+    if not isinstance(self.polygons, dict) or len(self.polygons) != self.num_frac:
+        self.grab_polygon_data()
+
     for i in range(1, self.num_frac + 1):
         G.nodes[i]['volume'] = self.volume[i - 1]
-        G.nodes[i]['center'] = self.centers[i - 1]
+        center = polygon_centroid(self.polygons[f'fracture-{i}'])
+        if center is None:
+            self.print_log(
+                f"Error. Fracture {i} polygon has zero area, so its cell center "
+                "cannot be computed. Check dfnGen_output/polygons.dat.", 'error')
+        G.nodes[i]['center'] = center
 
     cells = []
     for i in range(1, self.num_frac + 1):
@@ -230,11 +267,13 @@ def make_cell_data_frame(self, G):
     return cells_df
 
 
-def add_boundary_nodes_as_cells(self, G, cells_df, boundaries_df, omega=1e-6):
+def add_boundary_nodes_as_cells(self, G, cells_df, boundaries_df,
+                                boundary_volume_fraction=1e-6):
     """
     Add one helper cell per boundary connection, keeping total volume fixed.
 
-    Each helper cell gets ``omega`` times its parent cell's original volume.
+    Each helper cell gets ``boundary_volume_fraction`` times its parent
+    cell's original volume.
     The parent cell loses the same total, so the parent and its helper
     cells add up to the original volume.
 
@@ -250,9 +289,10 @@ def add_boundary_nodes_as_cells(self, G, cells_df, boundaries_df, omega=1e-6):
     boundaries_df : pandas.DataFrame
         Boundary table from :func:`extract_graph_boundaries_from_dfn`, with
         columns ``neg_id``, ``id``, ``x``, ``y``, ``z`` and ``length``.
-    omega : float, optional
+    boundary_volume_fraction : float, optional
         Fraction of the parent cell's original volume given to each helper
-        cell. The parent keeps ``1 - omega * n_boundary`` of its volume.
+        cell. The parent keeps ``1 - boundary_volume_fraction * n_boundary``
+        of its volume.
         Default is ``1e-6``.
 
     Returns
@@ -266,9 +306,9 @@ def add_boundary_nodes_as_cells(self, G, cells_df, boundaries_df, omega=1e-6):
     Notes
     -----
     Logs an error and exits if a parent cell would be left with zero or
-    negative volume (``omega * n_boundary >= 1``), or if a parent cell and
-    its helper cells do not add up to the original volume (absolute
-    tolerance ``1e-9``).
+    negative volume (``boundary_volume_fraction * n_boundary >= 1``), or if
+    a parent cell and its helper cells do not add up to the original volume
+    (absolute tolerance ``1e-9``).
     """
     boundaries_df_copy = boundaries_df.copy()
     cells_df_copy = cells_df.copy()
@@ -293,17 +333,19 @@ def add_boundary_nodes_as_cells(self, G, cells_df, boundaries_df, omega=1e-6):
 
         volume_original = float(cell_volume_map[i])
 
-        if omega * n_additions >= 1.0:
+        if boundary_volume_fraction * n_additions >= 1.0:
             self.print_log(
-                f"Error. Cell {i} has {n_additions} boundary connections, so omega = "
-                f"{omega} leaves it with {1.0 - omega * n_additions:.3g} of its volume. "
-                f"omega must be less than {1.0 / n_additions:.3g}.", 'error')
+                f"Error. Cell {i} has {n_additions} boundary connections, so "
+                f"boundary_volume_fraction = {boundary_volume_fraction} leaves it with "
+                f"{1.0 - boundary_volume_fraction * n_additions:.3g} of its volume. "
+                f"boundary_volume_fraction must be less than {1.0 / n_additions:.3g}.",
+                'error')
 
-        # parent keeps what is left after each helper cell takes omega
-        parent_volume = volume_original * (1.0 - omega * n_additions)
+        # parent keeps what is left after each helper cell takes boundary_volume_fraction
+        parent_volume = volume_original * (1.0 - boundary_volume_fraction * n_additions)
         cells_df_copy.loc[cells_df_copy["id"] == i, "volume"] = parent_volume
 
-        boundary_volume = volume_original * omega
+        boundary_volume = volume_original * boundary_volume_fraction
         boundaries_df_copy.loc[mask, "length"] = boundary_volume
 
         new_total = parent_volume + boundaries_df_copy.loc[mask, "length"].sum()
@@ -321,7 +363,7 @@ def add_boundary_nodes_as_cells(self, G, cells_df, boundaries_df, omega=1e-6):
     return altered_cells_df
 
 
-def convert_graph_to_data_frames(self, G, boundaries_df):
+def convert_graph_to_data_frames(self, G, boundaries_df, boundary_volume_fraction=1e-6):
     """
     Build the PFLOTRAN cell and connection tables from the bipartite graph.
 
@@ -340,6 +382,9 @@ def convert_graph_to_data_frames(self, G, boundaries_df):
         Bipartite graph of the DFN.
     boundaries_df : pandas.DataFrame
         Boundary table from :func:`extract_graph_boundaries_from_dfn`.
+    boundary_volume_fraction : float, optional
+        Passed to :func:`add_boundary_nodes_as_cells`.
+        Default is ``1e-6``.
 
     Returns
     -------
@@ -350,7 +395,8 @@ def convert_graph_to_data_frames(self, G, boundaries_df):
     """
     cells_df = self.make_cell_data_frame(G)
     conns_df = self.make_connection_data_frame(G)
-    altered_cells_df = self.add_boundary_nodes_as_cells(G, cells_df, boundaries_df)
+    altered_cells_df = self.add_boundary_nodes_as_cells(G, cells_df, boundaries_df,
+                                                        boundary_volume_fraction=boundary_volume_fraction)
     conns_df_updated = self.add_boundary_nodes_as_conns(G, altered_cells_df, conns_df,
                                                         boundaries_df)
     return altered_cells_df, conns_df_updated

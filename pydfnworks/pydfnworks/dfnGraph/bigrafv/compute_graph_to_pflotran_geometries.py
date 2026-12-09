@@ -4,7 +4,10 @@ import pandas as pd
 from pydfnworks.general.logging import local_print_log
 
 
-def compute_graph_to_pflotran_geometries(cells_df, conns_df, eps_t=0.05, tol_rel=1e-6):
+def compute_graph_to_pflotran_geometries(cells_df,
+                                         conns_df,
+                                         face_eps=0.05,
+                                         geometry_tol=1e-6):
     """
     Compute the PFLOTRAN face point and face area for each connection.
 
@@ -18,8 +21,8 @@ def compute_graph_to_pflotran_geometries(cells_df, conns_df, eps_t=0.05, tol_rel
        (within tolerance) and is colinear with the segment, ``p`` is the
        midpoint of ``[Xi, Xj]``.
     3. **Near-endpoint case**: if the projection parameter ``t`` is within
-       ``eps_t`` of either end (``t <= eps_t`` or ``t >= 1 - eps_t``),
-       ``p`` is moved inward to ``t = eps_t`` or ``t = 1 - eps_t``. A face
+       ``face_eps`` of either end (``t <= face_eps`` or ``t >= 1 - face_eps``),
+       ``p`` is moved inward to ``t = face_eps`` or ``t = 1 - face_eps``. A face
        point on a cell center makes PFLOTRAN fail with
        ``"Face ... cannot be projected ..."``.
 
@@ -34,14 +37,15 @@ def compute_graph_to_pflotran_geometries(cells_df, conns_df, eps_t=0.05, tol_rel
     conns_df : pandas.DataFrame
         Connection table with columns ``i``, ``j``, ``xc``, ``yc``, ``zc``
         and ``area``.
-    eps_t : float, optional
+    face_eps : float, optional
         How close, as a fraction of the segment, the face point may get to
         either cell center. Default is ``0.05``.
-    tol_rel : float, optional
+    geometry_tol : float, optional
         Relative tolerance for the colinear endpoint case. ``gn`` counts as
         on an endpoint if its distance to it is less than
-        ``tol_rel * max(L, 1.0)``, where ``L = |Xi - Xj|``.
-        Default is ``1e-6``.
+        ``geometry_tol * max(L, 1.0)``, where ``L = |Xi - Xj|``. Also the
+        smallest allowed distance between two connected cell centers, in
+        meters. Default is ``1e-6``.
 
     Returns
     -------
@@ -51,9 +55,11 @@ def compute_graph_to_pflotran_geometries(cells_df, conns_df, eps_t=0.05, tol_rel
 
     Notes
     -----
-    Logs an error and exits if ``lij = 0`` for a connection (both cell
-    centers and the graph node are the same point), since ``ahat`` would
-    divide by zero.
+    Logs an error and exits if the two cell centers of a connection are
+    closer than ``geometry_tol`` (in meters), naming the two cells. Coincident
+    centers would put the face point on a cell center and give a zero
+    connection length and ``ahat = 0``. Because ``lij >= l3``, this check
+    also rules out ``lij = 0`` in the ``ahat`` formula.
 
     Quantities computed for each connection:
 
@@ -84,6 +90,10 @@ def compute_graph_to_pflotran_geometries(cells_df, conns_df, eps_t=0.05, tol_rel
         int(r.id): np.array([r.x, r.y, r.z], float)
         for _, r in cells_df.iterrows()
     }
+    if "row_type" in cells_df.columns:
+        boundary_ids = set(cells_df.loc[cells_df["row_type"] == "boundary", "id"].astype(int))
+    else:
+        boundary_ids = set()
 
     xp, yp, zp = [], [], []
     ahats = []
@@ -96,39 +106,45 @@ def compute_graph_to_pflotran_geometries(cells_df, conns_df, eps_t=0.05, tol_rel
         L = np.linalg.norm(v)
         denom = float(v @ v)
 
+        if L < geometry_tol:
+            i, j = int(r.i), int(r.j)
+            if j in boundary_ids:
+                cells = f"fracture {i} and its boundary cell {j}"
+            elif i in boundary_ids:
+                cells = f"fracture {j} and its boundary cell {i}"
+            else:
+                cells = f"fractures {i} and {j}"
+            local_print_log(
+                f"Error. The cell centers of {cells} are {L:.3g} m apart, at "
+                f"({Xi[0]:.6g}, {Xi[1]:.6g}, {Xi[2]:.6g}). Connected cells need distinct "
+                f"centers (at least {geometry_tol:g} m apart), otherwise the connection has "
+                "zero length and zero face area.", 'error')
+
         # path lengths through the original graph node
         l1 = np.linalg.norm(gn - Xi)
         l2 = np.linalg.norm(Xj - gn)
         l3 = L
         lij = l1 + l2
 
-        if denom == 0.0:
-            p_proj = Xi.copy()
+        t = ((gn - Xi) @ v) / denom
+        # orthogonal distance from gn to the line through Xi and Xj
+        offset_orth = np.linalg.norm(gn - (Xi + t * v))
+
+        # Case 2: gn is on an endpoint and colinear with the segment
+        is_endpoint = min(l1, l2) < geometry_tol * max(L, 1.0)
+        is_colinear = offset_orth < geometry_tol * max(L, 1.0)
+
+        if is_endpoint and is_colinear:
+            p_proj = 0.5 * (Xi + Xj)
+        elif t <= face_eps:
+            # Case 3: keep the face away from the endpoints
+            p_proj = Xi + face_eps * v
+        elif t >= 1.0 - face_eps:
+            p_proj = Xi + (1.0 - face_eps) * v
         else:
-            t = ((gn - Xi) @ v) / denom
-            # orthogonal distance from gn to the line through Xi and Xj
-            offset_orth = np.linalg.norm(gn - (Xi + t * v))
+            # Case 1
+            p_proj = Xi + t * v
 
-            # Case 2: gn is on an endpoint and colinear with the segment
-            is_endpoint = (L > 0.0 and min(l1, l2) < tol_rel * max(L, 1.0))
-            is_colinear = offset_orth < tol_rel * max(L, 1.0)
-
-            if is_endpoint and is_colinear:
-                p_proj = 0.5 * (Xi + Xj)
-            elif t <= eps_t:
-                # Case 3: keep the face away from the endpoints
-                p_proj = Xi + eps_t * v
-            elif t >= 1.0 - eps_t:
-                p_proj = Xi + (1.0 - eps_t) * v
-            else:
-                # Case 1
-                p_proj = Xi + t * v
-
-        if lij == 0.0:
-            local_print_log(
-                f"Error. Division by zero computing the face area of connection "
-                f"{int(r.i)}-{int(r.j)}: both cell centers and the graph node are the "
-                "same point (l1 + l2 = 0).", 'error')
         ahat = float(r.area) * (l3 / lij)
 
         xp.append(p_proj[0])
