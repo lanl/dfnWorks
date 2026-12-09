@@ -42,7 +42,7 @@ Values more negative than these tolerances, and ``NaN`` or infinite values, are 
 For ``dim=3`` (default) the corrected volumes and areas are multiplied by the fracture aperture and written to ``full_mesh_vol_area.uge``. For ``dim=2`` the aperture conversion is skipped.
 
 .. automodule:: pydfnworks.dfnFlow.uge_tools
-    :members: correct_uge_file
+    :members: correct_uge_file, check_graph_uge
 
 Running Flow: FEHM 
 ^^^^^^^^^^^^^^^^^^^^^^^^

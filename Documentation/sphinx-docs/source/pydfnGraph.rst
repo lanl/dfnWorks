@@ -119,6 +119,30 @@ BiGraFV
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 ``DFN.bigrafv()`` converts the bipartite graph of a DFN into PFLOTRAN unstructured grid input files (``.uge``, boundary ``.ex`` files and ``dfn_properties.h5``).
 
+Boundary Treatment
+------------------------
+
+Every boundary intersection is handled the same way. The parameter names below are keyword arguments of ``DFN.bigrafv()``.
+
+1. **Boundary rows.** Each row of ``intersection_list.dat`` whose second id is negative (``-1`` to ``-6``: top, bottom, left, front, right, back) is the intersection of a fracture with a domain face. It has a boundary point :math:`P` on that face and an intersection length :math:`w`. All six faces are read unless ``selected_boundary_ids`` limits them. The ``inflow`` and ``outflow`` used to build the graph do not select boundaries; the PFLOTRAN input chooses which ``.ex`` files carry the boundary conditions.
+2. **Helper cell.** Each boundary row gets one helper cell located at :math:`P`, exactly on the domain face. It holds ``boundary_volume_fraction`` (default ``1e-6``) of the parent fracture's volume, taken from the parent so the total volume is unchanged, and has the parent fracture's permeability :math:`k`.
+3. **Helper-fracture connection.** The helper cell is connected to its fracture cell, whose center :math:`X_1` is the centroid of the final (truncated) fracture polygon. The face point is the midpoint of :math:`P` and :math:`X_1`. Because the helper cell has the fracture's permeability, the face position does not change the flow. The face area is :math:`w\,b`, the intersection length times the fracture aperture :math:`b`.
+4. **Boundary face** (``.ex``). The face point is placed ``boundary_shift`` (:math:`\omega`, default 1 %) past :math:`P`, on the side away from :math:`X_1`:
+
+   .. math::
+
+       P_{ex} = X_1 + (1 + \omega)(P - X_1)
+
+   It is always outside the domain, while every ``.uge`` point is inside it. Its distance from the helper cell is :math:`d = \omega |P - X_1|` and its area is :math:`A_{ex} = R\,d`, with :math:`R` = ``boundary_area_per_dist`` (default ``1e-2`` m). Every boundary face therefore has the same conductance, :math:`k A_{ex} / d = k R`, whatever the geometry.
+5. **Why the area scales with** :math:`d`. A fixed area (formerly 1000 m\ :sup:`2`) on faces this close to the helper cell makes the boundary connection far too strong: the outflow is quantised and solute piles up in the helper cells.
+
+The boundary face adds a resistance :math:`1/(kR)` in series with the fracture's resistance from its center to the boundary, :math:`|P - X_1|/(k\,w\,b)`. In ``examples/bigrafv_TPL`` the ratio of the two has a median of 0.7 % and a maximum of 2.9 % over the 775 boundary connections. It is small, but it is part of the model and adds to the uncorrected flow bias.
+
+Before the ``.uge`` is written, ``check_graph_uge`` checks that every cell center and ``.uge`` face point is inside the domain and every ``.ex`` face point is outside it.
+
+Functions
+------------------------
+
 .. automodule:: pydfnworks.dfnGraph.bigrafv.bigrafv
     :members: bigrafv
 
