@@ -168,6 +168,13 @@ Location: examples/graph_transport/
 
 Graph-based flow and particle transport on a 400 m x 50 m x 50 m network with ``run_graph_flow`` and ``run_graph_transport`` (see :ref:`dfnWorks-python-chapter-dfnGraph`). The network is not meshed. ``make_btc.py`` computes breakthrough curves from the particle travel times.
 
+Example: bigrafv_TPL
+^^^^^^^^^^^^^^^^^^^^
+
+Location: examples/bigrafv_TPL/
+
+BiGraFV on a truncated power-law network in a 100 m x 50 m x 50 m domain (about 2,100 fractures). ``DFN.bigrafv`` writes the bipartite graph as a PFLOTRAN unstructured grid with one cell per fracture, then PFLOTRAN solves for steady pressure (``pflotran_graph_pressure.in``) and restarts from that solution to run a tracer (``pflotran_graph_tracer.in``). ``effective_perm`` reports the flow rate. Commented sections of ``driver.py`` mesh and run the full DFN and scale the graph permeabilities so its flow rate matches the DFN. See :ref:`BiGraFV`.
+
 Example: tdrw
 ^^^^^^^^^^^^^
 

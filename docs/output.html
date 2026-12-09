@@ -6,16 +6,16 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>File Descriptions &mdash; dfnWorks 2.12.2 (Released 16-11-2026) documentation</title>
+  <title>File Descriptions &mdash; dfnWorks 2.13.1 (Released 9-12-2026) documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
-      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=e59714d7" />
 
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=430d9000"></script>
-      <script src="_static/doctools.js?v=fd6eb6e6"></script>
-      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="_static/documentation_options.js?v=5e06ed3c"></script>
+      <script src="_static/doctools.js?v=9bcbadda"></script>
+      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/js/theme.js"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
@@ -172,9 +172,9 @@
 <p><strong>cellinfo.dat:</strong></p>
 <p id="cellinfo-dat">Mesh information output by PFLOTRAN.</p>
 <p><strong>dfn_explicit-000.vtk:</strong></p>
-<p id="dfn-explicit-000-vtk">VTK file of initial conditions of PFLOTRAN. Mesh is not included in this file.</p>
+<p id="dfn-explicit-000-vtk">Legacy VTK file of the initial conditions written by PFLOTRAN (no mesh). It is converted to <code class="docutils literal notranslate"><span class="pre">pflotran_vtu_outputs/dfn_explicit-000.vtu</span></code> by <code class="docutils literal notranslate"><span class="pre">parse_pflotran_vtk</span></code> and then removed.</p>
 <p><strong>dfn_explicit-001.vtk:</strong></p>
-<p id="dfn-explicit-001-vtk">VTK file of steady-state solution of PFLOTRAN. Mesh is not included in this file.</p>
+<p id="dfn-explicit-001-vtk">Legacy VTK file of the steady-state solution written by PFLOTRAN (no mesh). It is converted to <code class="docutils literal notranslate"><span class="pre">pflotran_vtu_outputs/dfn_explicit-001.vtu</span></code> by <code class="docutils literal notranslate"><span class="pre">parse_pflotran_vtk</span></code> and then removed.</p>
 <p><strong>dfn_explicit-mas.dat:</strong></p>
 <p id="dfn-explicit-mas-dat">pflotran information file.</p>
 <p><strong>dfn_explicit.in:</strong></p>
@@ -188,8 +188,8 @@
 <p id="full-mesh-vol-area-uge">Full DFN in uge format. Volumes and areas have been corrected.</p>
 <p><strong>materialid.dat:</strong></p>
 <p id="materialid-dat">Material ID (Fracture Number) for every node in the mesh.</p>
-<p><strong>pflotran_vtk_outputs:</strong></p>
-<p id="pflotran-vtk-outputs">Directory of PFLOTRAN results converted to VTK, one file per time step (written by <code class="docutils literal notranslate"><span class="pre">parse_pflotran_vtk_python</span></code> or <code class="docutils literal notranslate"><span class="pre">parse_pflotran_h5</span></code>). Named <code class="docutils literal notranslate"><span class="pre">parsed_vtk</span></code> in earlier versions.</p>
+<p><strong>pflotran_vtu_outputs:</strong></p>
+<p id="pflotran-vtu-outputs">Directory of PFLOTRAN results in XML VTK format, written by <code class="docutils literal notranslate"><span class="pre">parse_pflotran_vtk</span></code> or <code class="docutils literal notranslate"><span class="pre">parse_pflotran_h5</span></code>. It contains one <code class="docutils literal notranslate"><span class="pre">&lt;base&gt;-NNN.vtu</span></code> file per output time (the DFN mesh with the PFLOTRAN fields as point data and the fracture <code class="docutils literal notranslate"><span class="pre">material_id</span></code> as cell data) and <code class="docutils literal notranslate"><span class="pre">&lt;base&gt;.pvd</span></code>, a ParaView collection that lists the files with their simulation times in seconds. Open the <code class="docutils literal notranslate"><span class="pre">.pvd</span></code> file in ParaView so the time slider shows simulation time. Earlier versions wrote legacy <code class="docutils literal notranslate"><span class="pre">.vtk</span></code> files to <code class="docutils literal notranslate"><span class="pre">pflotran_vtk_outputs</span></code> (and before that <code class="docutils literal notranslate"><span class="pre">parsed_vtk</span></code>).</p>
 <p><strong>perm.dat:</strong></p>
 <p id="perm-dat">Fracture permeabilities in FEHM format. Each fracture is listed as a zone, starting index at 7.</p>
 <p><strong>pboundary_back_n.ex:</strong></p>

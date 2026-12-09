@@ -6,16 +6,16 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>dfnWorks Introduction and Beginner Tutorial &mdash; dfnWorks 2.12.2 (Released 16-11-2026) documentation</title>
+  <title>dfnWorks Introduction and Beginner Tutorial &mdash; dfnWorks 2.13.1 (Released 9-12-2026) documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
-      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=e59714d7" />
 
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=430d9000"></script>
-      <script src="_static/doctools.js?v=fd6eb6e6"></script>
-      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="_static/documentation_options.js?v=5e06ed3c"></script>
+      <script src="_static/doctools.js?v=9bcbadda"></script>
+      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/js/theme.js"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
@@ -157,7 +157,7 @@ Instructions for downloading and installing <a class="reference external" href="
 <section id="dfnworks-package-overview">
 <h2><a class="toc-backref" href="#id10" role="doc-backlink">dfnWorks Package Overview</a><a class="headerlink" href="#dfnworks-package-overview" title="Link to this heading"></a></h2>
 <figure class="align-center" id="id1">
-<a class="reference internal image-reference" href="_images/dfnworks_pdf_modules_copy.png"><img alt="alternate text" height="434" src="_images/dfnworks_pdf_modules_copy.png" width="774" />
+<a class="reference internal image-reference" href="_images/dfnworks_pdf_modules_copy.png"><img alt="alternate text" src="_images/dfnworks_pdf_modules_copy.png" style="width: 773.5px; height: 434.5px;" />
 </a>
 <figcaption>
 <p><span class="caption-text"><em>dfnWorks modules include dfnGen for meshing with dfnFlow and dfnTrans for simulations.</em></span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
@@ -409,9 +409,10 @@ Checking the output log file to screen and file <cite>output.log</cite>, the mes
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="m">2025</span>-03-06<span class="w"> </span><span class="m">17</span>:15:04,156<span class="w"> </span>INFO<span class="w"> </span>--&gt;<span class="w"> </span>Running<span class="w"> </span>PFLOTRAN
 <span class="m">2025</span>-03-06<span class="w"> </span><span class="m">17</span>:15:04,924<span class="w"> </span>INFO<span class="w"> </span>--&gt;<span class="w"> </span>Processing<span class="w"> </span>file:<span class="w"> </span>dfn_explicit-000.vtk
 <span class="m">2025</span>-03-06<span class="w"> </span><span class="m">17</span>:15:04,933<span class="w"> </span>INFO<span class="w"> </span>--&gt;<span class="w"> </span>Processing<span class="w"> </span>file:<span class="w"> </span>dfn_explicit-001.vtk
+<span class="m">2025</span>-03-06<span class="w"> </span><span class="m">17</span>:15:04,940<span class="w"> </span>INFO<span class="w"> </span>--&gt;<span class="w"> </span>Wrote<span class="w"> </span><span class="m">2</span><span class="w"> </span>snapshots<span class="w"> </span>to<span class="w"> </span>pflotran_vtu_outputs/<span class="p">;</span><span class="w"> </span>open<span class="w"> </span>pflotran_vtu_outputs/dfn_explicit.pvd<span class="w"> </span><span class="k">in</span><span class="w"> </span>ParaView
 </pre></div>
 </div>
-<p>Read the PFLOTRAN result file <cite>output/pflotran_vtk_outputs/dfn_explicit-001.vtk</cite> into Paraview and select the property pressure to view.
+<p>Open the PFLOTRAN results <cite>output/pflotran_vtu_outputs/dfn_explicit.pvd</cite> in Paraview, step to the final time, and select the property pressure to view.
 High pressure (red) is shown on the edge of the single fracture along the boundary x = -0.5, and low pressure (blue) boundary conditions are applied on the edges of the two fractures at the boundary x = 0.5.</p>
 <figure class="align-center" id="id7">
 <a class="reference internal image-reference" href="_images/tut1_liq_pressure_002.png"><img alt="fracture pressure" src="_images/tut1_liq_pressure_002.png" style="width: 600px;" />

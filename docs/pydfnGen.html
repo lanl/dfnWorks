@@ -6,16 +6,16 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>pydfnworks: dfnGen &mdash; dfnWorks 2.12.2 (Released 16-11-2026) documentation</title>
+  <title>pydfnworks: dfnGen &mdash; dfnWorks 2.13.1 (Released 9-12-2026) documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
-      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=e59714d7" />
 
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=430d9000"></script>
-      <script src="_static/doctools.js?v=fd6eb6e6"></script>
-      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="_static/documentation_options.js?v=5e06ed3c"></script>
+      <script src="_static/doctools.js?v=9bcbadda"></script>
+      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/js/theme.js"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
@@ -107,7 +107,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#module-pydfnworks.dfnGen.meshing.mesh_dfn.mesh_dfn_helper">Meshing helper methods</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="#pydfnworks.dfnGen.meshing.mesh_dfn.mesh_dfn_helper.create_mesh_links"><code class="docutils literal notranslate"><span class="pre">create_mesh_links()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#pydfnworks.dfnGen.meshing.mesh_dfn.mesh_dfn_helper.inp2gmv"><code class="docutils literal notranslate"><span class="pre">inp2gmv()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="#pydfnworks.dfnGen.meshing.mesh_dfn.mesh_dfn_helper.inp2vtk_python"><code class="docutils literal notranslate"><span class="pre">inp2vtk_python()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#pydfnworks.dfnGen.meshing.mesh_dfn.mesh_dfn_helper.inp2vtu"><code class="docutils literal notranslate"><span class="pre">inp2vtu()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#pydfnworks.dfnGen.meshing.mesh_dfn.mesh_dfn_helper.run_lagrit_script"><code class="docutils literal notranslate"><span class="pre">run_lagrit_script()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#pydfnworks.dfnGen.meshing.add_attribute_to_mesh.add_variable_to_mesh"><code class="docutils literal notranslate"><span class="pre">add_variable_to_mesh()</span></code></a></li>
 </ul>
@@ -123,11 +123,22 @@
 </li>
 </ul>
 </li>
-<li class="toctree-l2"><a class="reference internal" href="#module-pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_ecpm">Map-DFN upscaling</a><ul>
-<li class="toctree-l3"><a class="reference internal" href="#pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_ecpm.mapdfn_ecpm"><code class="docutils literal notranslate"><span class="pre">mapdfn_ecpm()</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="#pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_tag_cells.mapdfn_tag_cells"><code class="docutils literal notranslate"><span class="pre">mapdfn_tag_cells()</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="#pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_upscale.mapdfn_upscale"><code class="docutils literal notranslate"><span class="pre">mapdfn_upscale()</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="#pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_effective_perm.mapdfn_effective_perm"><code class="docutils literal notranslate"><span class="pre">mapdfn_effective_perm()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="#map-dfn-upscaling-ecpm">Map-DFN upscaling (ECPM)</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#cell-tagging">Cell tagging</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#upscaling">Upscaling</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#fracture-cell-area-weighting">Fracture–cell area weighting</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#stair-step-correction-factor">Stair-step correction factor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#limitations">Limitations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#effective-permeability">Effective permeability</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#module-pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_ecpm">Functions</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_ecpm.mapdfn_ecpm"><code class="docutils literal notranslate"><span class="pre">mapdfn_ecpm()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_tag_cells.mapdfn_tag_cells"><code class="docutils literal notranslate"><span class="pre">mapdfn_tag_cells()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_cell_area.section_area"><code class="docutils literal notranslate"><span class="pre">section_area()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_cell_area.mapdfn_cell_weights"><code class="docutils literal notranslate"><span class="pre">mapdfn_cell_weights()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_upscale.mapdfn_upscale"><code class="docutils literal notranslate"><span class="pre">mapdfn_upscale()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_effective_perm.mapdfn_effective_perm"><code class="docutils literal notranslate"><span class="pre">mapdfn_effective_perm()</span></code></a></li>
+</ul>
+</li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="#dfm">DFM</a><ul>
@@ -215,8 +226,8 @@
 <li><p><strong>trend</strong> (<em>use if orientationOption = 1. default = None</em>)</p></li>
 <li><p><strong>plunge</strong> (<em>use if orientationOption = 1. default = None</em>)</p></li>
 <li><p><strong>alpha</strong> (<em>parameter for 'tpl'. default = None</em>)</p></li>
-<li><p><strong>log_mean</strong> (<em>parameter for 'log_normal'. default = None</em>)</p></li>
-<li><p><strong>log_std</strong> (<em>parameter for 'log_normal'. default = None</em>)</p></li>
+<li><p><strong>log_mean</strong> (<em>parameter for 'log_normal'. Mean</em><em> of </em><em>ln</em><em>(</em><em>radius</em><em>)</em><em>, </em><em>i.e.</em><em>, of </em><em>the underlying normal distribution</em><em> (</em><em>not the mean radius</em><em>)</em><em>. default = None</em>)</p></li>
+<li><p><strong>log_std</strong> (<em>parameter for 'log_normal'. Standard deviation</em><em> of </em><em>ln</em><em>(</em><em>radius</em><em>) </em><em>(</em><em>not a variance</em><em>)</em><em>. The mean radius before truncation is exp</em><em>(</em><em>log_mean + log_std^2/2</em><em>)</em><em>. default = None</em>)</p></li>
 <li><p><strong>exp_mean</strong> (<em>parameter for 'exp'. default = None</em>)</p></li>
 <li><p><strong>constant</strong> (<em>parameter for 'constant'. default = None</em>)</p></li>
 <li><p><strong>min_radius</strong> (<em>minimum fracture radius for 'tpl' 'log_normal'</em><em> or </em><em>'exp'. default = None</em>)</p></li>
@@ -224,9 +235,9 @@
 <li><p><strong>hy_variable</strong> (<em>hydraulic variable to assign values to. options are 'aperture'</em><em>, </em><em>'permeability'</em><em>, </em><em>'transmissivity'</em><em>,</em>)</p></li>
 <li><p><strong>hy_function</strong> (<em>relationship between hydraulic variable and fracture radius. options are 'correlated'</em><em>, </em><em>'semi-correlated'</em><em>, </em><em>'constant'</em><em>, </em><em>'log-normal'</em><em>, </em><em>'exponential'</em>)</p></li>
 <li><p><strong>hy_params</strong> (<em>parameters for the hydraulic function. see next lines for syntax and options</em>) – if ‘correlated’ –&gt; {“alpha”:value, “beta”:value}
-if ‘semi-correlated’ –&gt; {“alpha”:value, “beta”:value, “sigma”:value}
+if ‘semi-correlated’ –&gt; {“alpha”:value, “beta”:value, “sigma”:value} (alpha*r^beta = median, sigma = variance of ln(value))
 if ‘constant’ –&gt; {“mu”:value}
-if ‘log-normal’ –&gt; {“mu”:value, “sigma”:value}
+if ‘log-normal’ –&gt; {“mu”:value, “sigma”:value} (mu = median in physical units, sigma = variance of ln(value))
 if ‘exponential’ –&gt; {“lam”:value}</p></li>
 </ul>
 </dd>
@@ -680,14 +691,18 @@ Assumes fracture IDs are 1..self.num_frac.</p>
 </div><p>The keyword for this model is correlated.</p>
 <p>The second is a semi-correlated correlated model where the hydraulic property is a function of the fracture radius</p>
 <div class="math">
-<p><img src="_images/math/ff4552ec4e1115499121b2cc24265a14c7aa7b1c.png" alt="\log_{10}(b) = \log_{10}(\alpha r^\beta) + \sigma \mathcal{N}(0,1)"/></p>
+<p><img src="_images/math/fe6dcb57a14be08562b6a8358683f0d0ae2b41ab.png" alt="\ln(b) = \ln(\alpha r^\beta) + \sqrt{\sigma}\, \mathcal{N}(0,1)"/></p>
 </div><p>where a stochastic term is included into the correlated model
-to account for uncertainty and variability between fractures of the same size. The strength of the stochastic term is determined by the variance of a log-normal distribution <img class="math" src="_images/math/b52df27bfb0b1e3af0c2c68a7b9da459178c2a7d.png" alt="\sigma"/> and the stochastic term is an independent identically distributed random variable sampled from a normal distribution with mean 0 and variance 1, <img class="math" src="_images/math/a963655a01fb22852c131f0d8e66066026c39fb8.png" alt="\mathcal{N}(0,1)"/>. This model results in a log-normal distribution of fracture transmissivities around a positively cor- related power law mean. We refer to this model as semicorrelated.</p>
-<p>The keyword for this model is semi-correlated.</p>
-<p>The third model assumes that there is no correlation between the fracture size and transmissivity and all values are independent identically distributed random variables from a log-normal distribution with speci- fied mean <img class="math" src="_images/math/4a3598141469c2555591e66606a1b86d4ec6dca9.png" alt="\mu"/> and variance <img class="math" src="_images/math/b52df27bfb0b1e3af0c2c68a7b9da459178c2a7d.png" alt="\sigma"/>,</p>
+to account for uncertainty and variability between fractures of the same size. The stochastic term is an independent identically distributed random variable sampled from a normal distribution with mean 0 and variance 1, <img class="math" src="_images/math/a963655a01fb22852c131f0d8e66066026c39fb8.png" alt="\mathcal{N}(0,1)"/>, and its strength is set by <img class="math" src="_images/math/b52df27bfb0b1e3af0c2c68a7b9da459178c2a7d.png" alt="\sigma"/>, the variance of <img class="math" src="_images/math/19722253f7439c968ef82e8cb304e2cfc758e4ee.png" alt="\ln(b)"/> (the log-variance). Note that the standard deviation of <img class="math" src="_images/math/19722253f7439c968ef82e8cb304e2cfc758e4ee.png" alt="\ln(b)"/> is <img class="math" src="_images/math/072fbcf9a6b15873f3b36d2baa593ce777fc0edf.png" alt="\sqrt{\sigma}"/>. This model results in a log-normal distribution of fracture apertures around the power law <img class="math" src="_images/math/4e515ca106fdb2b15cf7bdac998422473a54335e.png" alt="\alpha r^\beta"/>, which is the median, not the mean, for a fracture of radius <img class="math" src="_images/math/79a3d439d28652c547386f39b555d90d3aaf102d.png" alt="r"/>. We refer to this model as semicorrelated.</p>
+<p>The keyword for this model is semi-correlated and the parameter dictionary is <code class="docutils literal notranslate"><span class="pre">{&quot;alpha&quot;:</span> <span class="pre">value,</span> <span class="pre">&quot;beta&quot;:</span> <span class="pre">value,</span> <span class="pre">&quot;sigma&quot;:</span> <span class="pre">value}</span></code>.</p>
+<p>The third model assumes that there is no correlation between the fracture size and transmissivity and all values are independent identically distributed random variables from a log-normal distribution,</p>
 <div class="math">
-<p><img src="_images/math/5fd160b4cce0043bb255b69534567d66c7701e55.png" alt="\log_{10}(b) = \mu + \sigma \mathcal{N}(0,1)"/></p>
-</div><p>The keyword for this model is log-normal.</p>
+<p><img src="_images/math/65a0f73fec316ea3963bc4db0642518e8d7a771b.png" alt="\ln(b) = \ln(\mu) + \sqrt{\sigma}\, \mathcal{N}(0,1)"/></p>
+</div><p>where <img class="math" src="_images/math/4a3598141469c2555591e66606a1b86d4ec6dca9.png" alt="\mu"/> is the median value (given in physical units, e.g., meters for aperture, not as a logarithm) and <img class="math" src="_images/math/b52df27bfb0b1e3af0c2c68a7b9da459178c2a7d.png" alt="\sigma"/> is the variance of <img class="math" src="_images/math/19722253f7439c968ef82e8cb304e2cfc758e4ee.png" alt="\ln(b)"/>. That is, <img class="math" src="_images/math/dbf404eea51ebc156adab372195be4ad2851cf3e.png" alt="\ln(b) \sim \mathcal{N}(\ln\mu, \sigma)"/>. The arithmetic mean and coefficient of variation (standard deviation divided by mean) of <img class="math" src="_images/math/68c7c8c65602677ab56cf7fd88002023f0edc575.png" alt="b"/> are</p>
+<div class="math">
+<p><img src="_images/math/370de85466200d52c9c4668131384bb53a2b1ab3.png" alt="\langle b \rangle = \mu\, e^{\sigma/2}, \qquad \mathrm{CV} = \sqrt{e^{\sigma} - 1}."/></p>
+</div><p>To obtain a target mean <img class="math" src="_images/math/0cddfd757a347cb7b31e1ad5cb5d755895ef7942.png" alt="\langle b \rangle"/> and coefficient of variation CV, set <img class="math" src="_images/math/00a265d8cd56f19dab610bd51fa53dec16a03536.png" alt="\sigma = \ln(1 + \mathrm{CV}^2)"/> and <img class="math" src="_images/math/97ad82448268cc2e61a28a5bbbaca2850d7dc76f.png" alt="\mu = \langle b \rangle / \sqrt{1 + \mathrm{CV}^2}"/>.</p>
+<p>The keyword for this model is log-normal and the parameter dictionary is <code class="docutils literal notranslate"><span class="pre">{&quot;mu&quot;:</span> <span class="pre">value,</span> <span class="pre">&quot;sigma&quot;:</span> <span class="pre">value}</span></code>.</p>
 <p>The fourth model represents an assumption that in addition to no relationship between size and hydraulic properties, there is no variation between fractures</p>
 <div class="math">
 <p><img src="_images/math/5f01a802667a3ba5b8994a25f3fdf78bf8593563.png" alt="b = \mu"/></p>
@@ -734,9 +749,9 @@ to account for uncertainty and variability between fractures of the same size. T
 options are log-normal, correlated, semi-correlated, constant, and exponential</p></li>
 <li><p><strong>params</strong> (<em>dictionary</em>) – <dl class="simple">
 <dt>dictionary of parameters for functional relationship</dt><dd><p>if correlated –&gt; {“alpha”:value, “beta”:value}
-if semi-correlated –&gt; {“alpha”:value, “beta”:value, “sigma”:value}
+if semi-correlated –&gt; {“alpha”:value, “beta”:value, “sigma”:value} (alpha*r^beta = median, sigma = variance of ln(value))
 if constant –&gt; {“mu”:value}
-if log-normal –&gt; {“mu”:value, “sigma”:value}
+if log-normal –&gt; {“mu”:value, “sigma”:value} (mu = median in physical units, sigma = variance of ln(value))
 if exponential –&gt; {“lam”:value}</p>
 </dd>
 </dl>
@@ -951,19 +966,27 @@ prefix_aperture.dat and prefix_perm.dat</p></li>
 </dd></dl>
 
 <dl class="py function">
-<dt class="sig sig-object py" id="pydfnworks.dfnGen.meshing.mesh_dfn.mesh_dfn_helper.inp2vtk_python">
-<span class="sig-name descname"><span class="pre">inp2vtk_python</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">self</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/pydfnworks/dfnGen/meshing/mesh_dfn/mesh_dfn_helper.html#inp2vtk_python"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pydfnworks.dfnGen.meshing.mesh_dfn.mesh_dfn_helper.inp2vtk_python" title="Link to this definition"></a></dt>
-<dd><p>Using Python VTK library, convert inp file to VTK file.</p>
+<dt class="sig sig-object py" id="pydfnworks.dfnGen.meshing.mesh_dfn.mesh_dfn_helper.inp2vtu">
+<span class="sig-name descname"><span class="pre">inp2vtu</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">self</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">inp_file</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">binary</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/pydfnworks/dfnGen/meshing/mesh_dfn/mesh_dfn_helper.html#inp2vtu"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pydfnworks.dfnGen.meshing.mesh_dfn.mesh_dfn_helper.inp2vtu" title="Link to this definition"></a></dt>
+<dd><p>Convert an AVS/UCD (.inp) mesh to an XML VTK unstructured-grid (.vtu) file.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>self</strong> (<em>object</em>) – DFN Class</p>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>self</strong> (<em>object</em>) – DFN Class</p></li>
+<li><p><strong>inp_file</strong> (<em>string</em>) – Mesh to convert. Default is <code class="docutils literal notranslate"><span class="pre">self.inp_file</span></code> (<code class="docutils literal notranslate"><span class="pre">full_mesh.inp</span></code>).</p></li>
+<li><p><strong>binary</strong> (<em>bool</em>) – If True (default), data arrays are base64-encoded binary.
+If False, they are written as ASCII.</p></li>
+</ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p>None</p>
 </dd>
 </dl>
 <p class="rubric">Notes</p>
-<p>For a mesh base.inp, this dumps a VTK file named base.vtk</p>
+<p>For a mesh <code class="docutils literal notranslate"><span class="pre">base.inp</span></code> this writes <code class="docutils literal notranslate"><span class="pre">base.vtu</span></code> (or <code class="docutils literal notranslate"><span class="pre">self.vtu_file</span></code>
+if it is set) and sets <code class="docutils literal notranslate"><span class="pre">self.vtu_file</span></code>. All AVS cell types (line,
+tri, quad, tet, hex, prism, pyramid) are kept, and the material ID of
+each cell is written as the cell array <code class="docutils literal notranslate"><span class="pre">material_id</span></code>.</p>
 </dd></dl>
 
 <dl class="py function">
@@ -1102,40 +1125,143 @@ dictionary. Thus must be run in the main job directory which contains connectivi
 
 </section>
 </section>
+<section id="map-dfn-upscaling-ecpm">
+<h2>Map-DFN upscaling (ECPM)<a class="headerlink" href="#map-dfn-upscaling-ecpm" title="Link to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">mapdfn_ecpm</span></code> maps a DFN onto a uniform grid of cubic cells and writes an equivalent continuous porous medium (ECPM): porosity, isotropic and anisotropic permeability, and tortuosity for every cell, in HDF5 files that PFLOTRAN reads directly. The mapping needs only the fracture normals, centers, radii, apertures, and permeabilities, so it runs without meshing the DFN and scales to large networks.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">DFN</span><span class="o">.</span><span class="n">create_network</span><span class="p">()</span>
+<span class="n">DFN</span><span class="o">.</span><span class="n">mapdfn_ecpm</span><span class="p">(</span><span class="n">matrix_perm</span><span class="o">=</span><span class="mf">1e-18</span><span class="p">,</span>
+                <span class="n">matrix_porosity</span><span class="o">=</span><span class="mf">0.005</span><span class="p">,</span>
+                <span class="n">cell_size</span><span class="o">=</span><span class="mf">20.0</span><span class="p">,</span>
+                <span class="n">matrix_on</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                <span class="n">cell_area</span><span class="o">=</span><span class="s2">&quot;section&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The cell size must divide each domain dimension evenly. <code class="docutils literal notranslate"><span class="pre">mapdfn_ecpm</span></code> runs the following steps:</p>
+<ol class="arabic simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">setup_domain</span></code> builds the grid, with <img class="math" src="_images/math/6ede9eeeb5b40a6f6cfbbdb46e845cf933145a53.png" alt="n_x n_y n_z"/> cells of edge length <img class="math" src="_images/math/badad346f6fbe2e237af99bfbd9a93a4da53a3da.png" alt="d"/> covering the DFN domain.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">mapdfn_tag_cells</span></code> lists the fractures that cross each cell.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">mapdfn_cell_weights</span></code> computes the fraction of each cell covered by each fracture (only when <code class="docutils literal notranslate"><span class="pre">cell_area</span></code> is not <code class="docutils literal notranslate"><span class="pre">&quot;flat&quot;</span></code>).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">mapdfn_upscale</span></code> computes porosity and permeability for each cell.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">write_h5_files</span></code> writes the output files to <code class="docutils literal notranslate"><span class="pre">output_dir</span></code> (default <code class="docutils literal notranslate"><span class="pre">mapdfn_ecpm/</span></code>).</p></li>
+</ol>
+<table class="docutils align-default" id="id1">
+<caption><span class="caption-text">Output files</span><a class="headerlink" href="#id1" title="Link to this table"></a></caption>
+<colgroup>
+<col style="width: 25.0%" />
+<col style="width: 75.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>File</p></th>
+<th class="head"><p>Contents</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">mapdfn.h5</span></code></p></td>
+<td><p>All fields on the grid for visualization; open in ParaView as a “PFLOTRAN file”. <code class="docutils literal notranslate"><span class="pre">Fracture_ID</span></code> is the first fracture in each cell (0 for matrix cells).</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">porosity.h5</span></code></p></td>
+<td><p>Cell porosity (PFLOTRAN <code class="docutils literal notranslate"><span class="pre">DATASET</span></code>).</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">isotropic_k.h5</span></code></p></td>
+<td><p>Isotropic permeability.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">anisotropic_k.h5</span></code></p></td>
+<td><p>Diagonal permeability <img class="math" src="_images/math/c9c2ae751a3597b3cb6ecdc84cdc2ae1c5e44fc2.png" alt="k_x, k_y, k_z"/> (use <code class="docutils literal notranslate"><span class="pre">PERMEABILITY</span> <span class="pre">ANISOTROPIC</span></code> in the PFLOTRAN material card).</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">tortuosity.h5</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">tortuosity_factor</span></code> divided by the cell porosity.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">materials.h5</span></code></p></td>
+<td><p>Material ID per cell: 1 for active cells. With <code class="docutils literal notranslate"><span class="pre">matrix_on=False</span></code>, cells that no fracture crosses get ID 0 so PFLOTRAN can make them inactive.</p></td>
+</tr>
+</tbody>
+</table>
+<section id="cell-tagging">
+<h3>Cell tagging<a class="headerlink" href="#cell-tagging" title="Link to this heading"></a></h3>
+<p>A cell is tagged with fracture <img class="math" src="_images/math/5aa339d4daf45a810dda332e3c80a0698e526e04.png" alt="i"/> when the cell center lies within the fracture radius, measured in the fracture plane, and the fracture plane separates the cell corners (some corners on each side). Only cells inside the fracture’s bounding box are tested. Fractures in any orientation are handled, including horizontal ones.</p>
+</section>
+<section id="upscaling">
+<h3>Upscaling<a class="headerlink" href="#upscaling" title="Link to this heading"></a></h3>
+<p>Each fracture <img class="math" src="_images/math/5aa339d4daf45a810dda332e3c80a0698e526e04.png" alt="i"/> in a tagged cell <img class="math" src="_images/math/d520a12f1579170834c32ad5f656de081bbb36fe.png" alt="c"/> contributes to the cell porosity and permeability as</p>
+<div class="math">
+<p><img src="_images/math/c27cb0961c57c0a3c61786e2566b966aa76ab589.png" alt="\phi_c = \sum_{i \in c} w_{ic} \frac{b_i}{d}, \qquad
+\mathbf{k}_c = \sum_{i \in c} w_{ic} \frac{T_i}{d} \left(\mathbf{I} - \mathbf{n}_i \mathbf{n}_i^{\mathsf{T}}\right),"/></p>
+</div><p>where <img class="math" src="_images/math/7f5dd17f04daee06d4c2d26a6bdf6bdc4a04876f.png" alt="b_i"/> is the aperture, <img class="math" src="_images/math/e2267d30222a2d036b46197c05e93ea901a13c2f.png" alt="T_i = b_i k_i"/> the transmissivity, <img class="math" src="_images/math/e754a99cdebd497536ae6c0be623d3e581f1ccba.png" alt="\mathbf{n}_i"/> the unit normal, <img class="math" src="_images/math/badad346f6fbe2e237af99bfbd9a93a4da53a3da.png" alt="d"/> the cell size, and <img class="math" src="_images/math/dc408d9ed9f7b689f5007a3be60da8686583f087.png" alt="w_{ic} = A_{ic}/d^2"/> is the area of the fracture inside the cell relative to a cell face (see <a class="reference internal" href="#mapdfn-cell-area"><span class="std std-ref">Fracture–cell area weighting</span></a>). The tensor <img class="math" src="_images/math/e65e5872f1b967805cbad1ea7d97b545830c42b4.png" alt="T_i(\mathbf{I} - \mathbf{n}_i\mathbf{n}_i^{\mathsf{T}})"/> conducts in the fracture plane and not along its normal. Porosity is capped at 1. The matrix contributes in parallel with the fractures, so each permeability component is <img class="math" src="_images/math/c8b175665b46b02f1ca2ec872c471c417617ada0.png" alt="\max\left(k_m,\ (1 - \phi_c) k_m + k_{f,c}\right)"/>, where <img class="math" src="_images/math/6e355ded6b3268bf01cad51f6dbf03309abf326a.png" alt="k_m"/> is <code class="docutils literal notranslate"><span class="pre">matrix_perm</span></code> and <img class="math" src="_images/math/de73817f6fe5915fe21cc425e0f08c51d50eb95b.png" alt="k_{f,c}"/> the fracture term above. Cells that no fracture crosses get <code class="docutils literal notranslate"><span class="pre">matrix_porosity</span></code> and <code class="docutils literal notranslate"><span class="pre">matrix_perm</span></code>.</p>
+<p>PFLOTRAN takes a diagonal permeability, so the off-diagonal terms of <img class="math" src="_images/math/da3efc20f516568109cd2b973d976a6fed9240ef.png" alt="\mathbf{k}_c"/> are dropped by default. With <code class="docutils literal notranslate"><span class="pre">lump_diag_terms=True</span></code>, each row of the tensor is summed onto the diagonal instead.</p>
+</section>
+<section id="fracture-cell-area-weighting">
+<span id="mapdfn-cell-area"></span><h3>Fracture–cell area weighting<a class="headerlink" href="#fracture-cell-area-weighting" title="Link to this heading"></a></h3>
+<p>The <code class="docutils literal notranslate"><span class="pre">cell_area</span></code> argument of <code class="docutils literal notranslate"><span class="pre">mapdfn_ecpm</span></code> selects the weight <img class="math" src="_images/math/cb39a63dc6444e8b1d164463bf93129b772188c5.png" alt="w_{ic}"/>:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;flat&quot;</span></code> (default): <img class="math" src="_images/math/c0312dcac20c8d47f880aba65c5e4cadc7b97a62.png" alt="w_{ic} = 1"/>. Every fracture is treated as a full cut across the cell face. Inclined fractures cut more cells per unit area than grid-aligned ones, so this overcounts both pore volume and conductance by a factor of up to <img class="math" src="_images/math/7cae7ab566cc24413534f4fc44cb7bdffcfb5ebb.png" alt="\lVert\mathbf{n}_i\rVert_1 \le \sqrt{3}"/>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;normal&quot;</span></code>: <img class="math" src="_images/math/89da9e754f4254b4e7909321834b5d7718ab0571.png" alt="w_{ic} = 1/\lVert\mathbf{n}_i\rVert_1"/>, the mean area of a plane section of a cube. Total fracture pore volume is preserved on average, and porosity and conductance are scaled by the same factor for each fracture.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;section&quot;</span></code>: <img class="math" src="_images/math/cb39a63dc6444e8b1d164463bf93129b772188c5.png" alt="w_{ic}"/> is the exact area of the fracture plane inside the cell, computed in closed form from the normal and the offset of the cell center from the plane (eight terms per tagged cell). Cells that a fracture only clips at a corner receive small weights, which lowers conductance through stair-stepped fractures more than it lowers pore volume.</p></li>
+</ul>
+<p>Both <code class="docutils literal notranslate"><span class="pre">&quot;normal&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;section&quot;</span></code> treat each fracture as an infinite plane within a tagged cell, need no polygon clipping, and add negligible cost. On the DECOVALEX ECPM unit-test network with 20 m cells, the flat mapping gives 1.49 times the DFN fracture pore volume and a mean residence time (pore volume over outflow) of 530 years against 671 years for the DFN, while <code class="docutils literal notranslate"><span class="pre">&quot;section&quot;</span></code> gives 1.04 times the pore volume and 654 years. <code class="docutils literal notranslate"><span class="pre">&quot;section&quot;</span></code> is the recommended choice when transport times matter; <code class="docutils literal notranslate"><span class="pre">&quot;flat&quot;</span></code> remains the default for backward compatibility.</p>
+</section>
+<section id="stair-step-correction-factor">
+<h3>Stair-step correction factor<a class="headerlink" href="#stair-step-correction-factor" title="Link to this heading"></a></h3>
+<p>With <code class="docutils literal notranslate"><span class="pre">correction_factor=True</span></code>, the anisotropic permeability of each cell is multiplied, per axis, by the stair-step correction of Sweeney et al. (2019),</p>
+<div class="math">
+<p><img src="_images/math/affaa2f18584f73049a732b19094eed8f4b1c983.png" alt="c(\theta) = 2\sqrt{2} - \frac{2\sqrt{2} - 1}{45^\circ} \left|\theta - 45^\circ\right|,"/></p>
+</div><p>where <img class="math" src="_images/math/3b6b75c538ee5b77b94fe63189f35e7194b082b9.png" alt="\theta \in [0^\circ, 90^\circ]"/> is the angle between the axis and the normal of the fracture in the cell closest to <img class="math" src="_images/math/3f58d4d37e6cf569b0ef5cfc84b4cda14f968a1f.png" alt="45^\circ"/>. The factor is 1 for fractures aligned with the grid and <img class="math" src="_images/math/9c6c40b7f77dfc3cd134ba44aec3f9efb233f964.png" alt="2\sqrt{2}"/> at <img class="math" src="_images/math/3f58d4d37e6cf569b0ef5cfc84b4cda14f968a1f.png" alt="45^\circ"/>. It is off by default: the tagging already marks every cell the fracture plane passes through, so the flat mapping overestimates conductance and the correction raises it further. It is calibrated for the flat mapping and is not applied with <code class="docutils literal notranslate"><span class="pre">cell_area=&quot;normal&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;section&quot;</span></code>.</p>
+</section>
+<section id="limitations">
+<h3>Limitations<a class="headerlink" href="#limitations" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p>Dropping the off-diagonal terms leaves a conductance of <img class="math" src="_images/math/46a25b1b6fb6907153c7e698b131e43a9ae2247e.png" alt="T_i \sum_j n_j^2 (1 - n_j^2)"/> along the fracture normal, up to <img class="math" src="_images/math/5604fd8c605533970e889fb00d126fbd3ab84bca.png" alt="2T_i/3"/> for a fracture at equal angles to all three axes. Flow can leak across inclined fractures that should act only as conduits in their own plane.</p></li>
+<li><p>The area weights treat each fracture as an infinite plane inside a tagged cell, so cells at a fracture edge are weighted as if the fracture continued.</p></li>
+<li><p>Fractures closer together than the cell size are merged into one cell, so the ECPM cannot resolve their separate connectivity.</p></li>
+</ul>
+</section>
+<section id="effective-permeability">
+<h3>Effective permeability<a class="headerlink" href="#effective-permeability" title="Link to this heading"></a></h3>
+<p>After a PFLOTRAN flow run on the ECPM with fixed pressures on two opposite faces, <code class="docutils literal notranslate"><span class="pre">mapdfn_effective_perm</span></code> reads the outflow from the <code class="docutils literal notranslate"><span class="pre">-mas.dat</span></code> file and inverts Darcy’s law for the block-scale permeability.</p>
+</section>
 <section id="module-pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_ecpm">
-<span id="map-dfn-upscaling"></span><h2>Map-DFN upscaling<a class="headerlink" href="#module-pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_ecpm" title="Link to this heading"></a></h2>
-<p>mapdfn2pflotran.py</p>
-<p>Call methods in mapdfn.py to take output of dfnWorks-Version2.0, create
-equivalent continuous porous medium representation, and write parameters
-(permeability, porosity, tortuosity) to files for use with PFLOTRAN.</p>
-<dl class="simple">
-<dt>Usage: Edit values for origin, nx, ny, nz, d, k_background, bulk_por,</dt><dd><p>tortuosity factor, and h5origin.
-Paths and filenames are hardwired and may also need to be checked.
-As written, they assume script is being called from a subdirectory.
-Then: python mapdfn2pflotran.py</p>
-</dd>
-<dt>Dependencies: mapdfn.py</dt><dd><p>numpy
-h5py</p>
-</dd>
-</dl>
-<p>Author:</p>
-<p>Date: 07/13/18
-SAND Number: SAND2018-7605 O</p>
+<span id="functions"></span><h3>Functions<a class="headerlink" href="#module-pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_ecpm" title="Link to this heading"></a></h3>
+<p>mapdfn_ecpm.py</p>
+<p>Map a DFN onto a uniform grid of cubic cells to create an equivalent
+continuous porous medium (ECPM), and write porosity, permeability, and
+tortuosity to HDF5 files for PFLOTRAN.</p>
+<p>Originally mapdfn2pflotran.py, SAND2018-7605 O (07/13/18).</p>
 <dl class="py function">
 <dt class="sig sig-object py" id="pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_ecpm.mapdfn_ecpm">
-<span class="sig-name descname"><span class="pre">mapdfn_ecpm</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">self</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">matrix_perm</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">matrix_porosity</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cell_size</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">matrix_on</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tortuosity_factor</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.001</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lump_diag_terms</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">correction_factor</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">output_dir</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'mapdfn_ecpm'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/pydfnworks/dfnGen/meshing/mapdfn_ecpm/mapdfn_ecpm.html#mapdfn_ecpm"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_ecpm.mapdfn_ecpm" title="Link to this definition"></a></dt>
-<dd><p>This script takes the top-level directory of the dfn and maps it to an ecpm, saving the ecpm files in that directory</p>
+<span class="sig-name descname"><span class="pre">mapdfn_ecpm</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">self</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">matrix_perm</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">matrix_porosity</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cell_size</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">matrix_on</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tortuosity_factor</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.001</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lump_diag_terms</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">correction_factor</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">output_dir</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'mapdfn_ecpm'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cell_area</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'flat'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/pydfnworks/dfnGen/meshing/mapdfn_ecpm/mapdfn_ecpm.html#mapdfn_ecpm"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_ecpm.mapdfn_ecpm" title="Link to this definition"></a></dt>
+<dd><p>Map the DFN onto a uniform grid of cubic cells (ECPM) and write porosity, permeability, tortuosity, and material files for PFLOTRAN to output_dir.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>self</strong> (<em>dfnWorks object</em>)</p></li>
-<li><p><strong>matrix_perm</strong> (<em>float</em>) – permeability of the matrix cells without fratures</p></li>
-<li><p><strong>cell_size</strong> (<em>float</em>) – The cell size (meters) to use for the meshing</p></li>
-<li><p><strong>matrix_on</strong> (<em>bool</em>) – Default is False</p></li>
-<li><p><strong>tortuosity_factor</strong> (<em>float</em>)</p></li>
-<li><p><strong>lump_diag_terms</strong> (<em>bool</em>) – Deault is False</p></li>
-<li><p><strong>correction_factor</strong> (<em>boolean</em>) – Apply stairstep correction from EDFM to  not applied to permeability</p></li>
+<li><p><strong>matrix_perm</strong> (<em>float</em>) – permeability (m^2) of cells that no fracture crosses, also added
+in parallel to fracture cells</p></li>
+<li><p><strong>matrix_porosity</strong> (<em>float</em>) – porosity of cells that no fracture crosses</p></li>
+<li><p><strong>cell_size</strong> (<em>float</em>) – Edge length (m) of the cubic cells. Must divide each domain
+dimension evenly.</p></li>
+<li><p><strong>matrix_on</strong> (<em>bool</em>) – If False (default), cells that no fracture crosses get material
+ID 0 in materials.h5 so PFLOTRAN can make them inactive. If True,
+all cells are active.</p></li>
+<li><p><strong>tortuosity_factor</strong> (<em>float</em>) – Tortuosity written to tortuosity.h5 is tortuosity_factor divided
+by the cell porosity. Default is 0.001.</p></li>
+<li><p><strong>lump_diag_terms</strong> (<em>bool</em>) – If True, sum each row of the fracture transmissivity tensor
+(including off-diagonal terms) onto the diagonal. Default is False,
+which keeps only the diagonal.</p></li>
+<li><p><strong>correction_factor</strong> (<em>boolean</em>) – Apply the stair-step correction of Sweeney et al. (2019) to the
+anisotropic permeability. For each axis, the factor ranges from 1
+(fracture normal aligned with or perpendicular to the axis) to
+2*sqrt(2) (normal at 45 degrees), using the fracture in the cell
+whose normal is closest to 45 degrees. Only applied with
+cell_area = “flat”. Default is False: the mapping tags every cell
+the fracture plane passes through, so the flat-cut mapping already
+overestimates conductance, and the correction increases it further.</p></li>
 <li><p><strong>output_dir</strong> (<em>string</em>) – output directory</p></li>
+<li><p><strong>cell_area</strong> (<em>string</em>) – How much of each tagged cell a fracture is assumed to cover.
+“flat” (default) treats every fracture as a full cut across the
+cell face (area d**2). “normal” weights each fracture by the mean
+plane–cube section area <code class="docutils literal notranslate"><span class="pre">d**2</span> <span class="pre">/</span> <span class="pre">||n||_1</span></code>. “section” uses the exact
+area of the fracture plane inside each cell, computed from the
+fracture normal and the cell-center offset. For “normal” and
+“section” the correction_factor is not applied.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -1143,7 +1269,7 @@ SAND Number: SAND2018-7605 O</p>
 </dd>
 </dl>
 <section id="authors">
-<h3>Authors<a class="headerlink" href="#authors" title="Link to this heading"></a></h3>
+<h4>Authors<a class="headerlink" href="#authors" title="Link to this heading"></a></h4>
 <blockquote>
 <div><p>Emily Stein (<a class="reference external" href="mailto:ergiamb&#37;&#52;&#48;sandia&#46;gov">ergiamb<span>&#64;</span>sandia<span>&#46;</span>gov</a>)
 Applied Systems Analysis and Research, 8844
@@ -1153,21 +1279,17 @@ Sandia National Laboratories</p>
 <p>Jeffrey Hyman 07/2023 - Integration with pydfnWorks</p>
 </div></blockquote>
 <p class="rubric">Notes</p>
+<p>Output files in output_dir: mapdfn.h5 (all fields, for ParaView),
+porosity.h5, isotropic_k.h5, anisotropic_k.h5, tortuosity.h5, and
+materials.h5.</p>
 </section>
 </dd></dl>
 
-<p><code class="docutils literal notranslate"><span class="pre">mapdfn_ecpm</span></code> calls the following steps, which can also be run individually.</p>
-<p id="module-pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_tag_cells">mapdfn.py</p>
-<p>Take output of dfnWorks-Version2.0:
-normal_vectors.dat, translations.dat, radii_Final.dat,
-perm.dat, aperture.dat
-and map dfn into a regular grid for continuous porous medium representation</p>
-<p>Usage: Call the methods in this script with map.py</p>
+<p id="module-pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_tag_cells">mapdfn_tag_cells.py</p>
+<p>Identify the fractures that cross each cell of the ECPM grid, from the
+fracture normals, centers, and radii.</p>
+<p>Dependencies: transformations.py copyright Christoph Gohlke and UC Regents</p>
 <dl class="simple">
-<dt>Dependencies: transformations.py copyright Christoph Gohlke and UC Regents</dt><dd><p>numpy
-h5py
-time</p>
-</dd>
 <dt>Authors: Emily Stein (<a class="reference external" href="mailto:ergiamb&#37;&#52;&#48;sandia&#46;gov">ergiamb<span>&#64;</span>sandia<span>&#46;</span>gov</a>)</dt><dd><p>Kris Kuhlman (<a class="reference external" href="mailto:klkuhl&#37;&#52;&#48;sandia&#46;gov">klkuhl<span>&#64;</span>sandia<span>&#46;</span>gov</a>)
 Applied Systems Analysis and Research, 8844
 Sandia National Laboratories</p>
@@ -1187,8 +1309,9 @@ list of apertures instead of aperture filename. readApertures() method added.</p
 <dd><p>Identify intersecting fractures for each cell of the ECPM domain.
 Extent of ECPM domain is determined by nx,ny,nz, and d (see below).
 ECPM domain can be smaller than the DFN domain.
-Return numpy array (fracture) that contains for each cell:
-number of intersecting fractures followed by each intersecting fracture id.</p>
+A cell is tagged with a fracture when the cell center lies within the
+fracture radius (measured in the fracture plane) and the fracture plane
+separates the cell corners.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1212,9 +1335,72 @@ number of intersecting fractures followed by each intersecting fracture id.</p>
 <p>None</p>
 </dd></dl>
 
+<p id="module-pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_cell_area">mapdfn_cell_area.py</p>
+<p>Fracture–cell area weights for the mapdfn ECPM upscaling.</p>
+<p>The flat-cut mapping assigns every fracture in a tagged cell the full
+face area d**2. The functions here return <code class="docutils literal notranslate"><span class="pre">w</span> <span class="pre">=</span> <span class="pre">A_ic</span> <span class="pre">/</span> <span class="pre">d**2</span></code>, the fraction
+of a cell face actually covered by fracture i in cell c, using only the
+fracture normal and plane position (no polygon clipping).</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;normal&quot;</span></code>: <code class="docutils literal notranslate"><span class="pre">w</span> <span class="pre">=</span> <span class="pre">1</span> <span class="pre">/</span> <span class="pre">||n||_1</span></code>, the mean section area of a plane through a cube.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;section&quot;</span></code>: exact area of the plane inside the cube (infinite-plane approximation within each tagged cell).</p></li>
+</ul>
+<p>Author: Jeffrey Hyman</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_cell_area.section_area">
+<span class="sig-name descname"><span class="pre">section_area</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">normal</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">t</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/pydfnworks/dfnGen/meshing/mapdfn_ecpm/mapdfn_cell_area.html#section_area"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_cell_area.section_area" title="Link to this definition"></a></dt>
+<dd><p>Area of the plane normal.x = t inside the unit cube [0,1]^3.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>normal</strong> (<em>array-like</em><em> (</em><em>3</em><em>,</em><em>)</em>) – unit normal of the plane (any sign; reflected internally)</p></li>
+<li><p><strong>t</strong> (<em>array-like</em><em> (</em><em>m</em><em>,</em><em>)</em>) – plane offsets measured from the cube corner that minimizes
+<code class="docutils literal notranslate"><span class="pre">|normal|</span> <span class="pre">.</span> <span class="pre">x</span></code>, so the plane meets the cube for <code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">&lt;=</span> <span class="pre">t</span> <span class="pre">&lt;=</span> <span class="pre">||normal||_1</span></code></p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>area</strong> – section area as a fraction of the cube face area</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>numpy array (m,)</p>
+</dd>
+</dl>
+<p class="rubric">Notes</p>
+<p>Closed form <code class="docutils literal notranslate"><span class="pre">A(t)</span> <span class="pre">=</span> <span class="pre">sum_v</span> <span class="pre">(-1)^|v|</span> <span class="pre">(t</span> <span class="pre">-</span> <span class="pre">n.v)_+^2</span> <span class="pre">/</span> <span class="pre">(2</span> <span class="pre">n1</span> <span class="pre">n2</span> <span class="pre">n3)</span></code>, the
+derivative of the inclusion-exclusion volume below the plane. Falls
+back to edge intersection when a normal component is near zero.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_cell_area.mapdfn_cell_weights">
+<span class="sig-name descname"><span class="pre">mapdfn_cell_weights</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">self</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cell_fracture_id</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">origin</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nx</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ny</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cell_size</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mode</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/pydfnworks/dfnGen/meshing/mapdfn_ecpm/mapdfn_cell_area.html#mapdfn_cell_weights"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_cell_area.mapdfn_cell_weights" title="Link to this definition"></a></dt>
+<dd><p>Fracture–cell area weights w = A_ic / d**2 for each tagged pair.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>self</strong> (<em>dfnWorks object</em>) – uses self.normal_vectors and self.centers (a point on each
+fracture plane)</p></li>
+<li><p><strong>cell_fracture_id</strong> (<em>dict</em>) – cell index -&gt; list of fractures, from mapdfn_tag_cells</p></li>
+<li><p><strong>origin</strong> (<em>list</em>) – min x, y, z corner of the ECPM domain</p></li>
+<li><p><strong>nx</strong> (<em>int</em>) – number of cells in x and y</p></li>
+<li><p><strong>ny</strong> (<em>int</em>) – number of cells in x and y</p></li>
+<li><p><strong>cell_size</strong> (<em>float</em>) – hexahedron edge length d</p></li>
+<li><p><strong>mode</strong> (<em>string</em>) – “normal” (<code class="docutils literal notranslate"><span class="pre">1/||n||_1</span></code> per fracture) or “section” (exact plane-cube
+section area per cell)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>cell_fracture_weight</strong> – cell index -&gt; list of weights, parallel to cell_fracture_id</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>dict</p>
+</dd>
+</dl>
+</dd></dl>
+
 <dl class="py function" id="module-pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_upscale">
 <dt class="sig sig-object py" id="pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_upscale.mapdfn_upscale">
-<span class="sig-name descname"><span class="pre">mapdfn_upscale</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">self</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">num_cells</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cell_fracture_id</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cell_size</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">matrix_porosity</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">matrix_perm</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lump_diag_terms</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">correction_factor</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/pydfnworks/dfnGen/meshing/mapdfn_ecpm/mapdfn_upscale.html#mapdfn_upscale"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_upscale.mapdfn_upscale" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">mapdfn_upscale</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">self</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">num_cells</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cell_fracture_id</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cell_size</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">matrix_porosity</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">matrix_perm</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lump_diag_terms</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">correction_factor</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cell_fracture_weight</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/pydfnworks/dfnGen/meshing/mapdfn_ecpm/mapdfn_upscale.html#mapdfn_upscale"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_upscale.mapdfn_upscale" title="Link to this definition"></a></dt>
 <dd><dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1225,7 +1411,8 @@ number of intersecting fractures followed by each intersecting fracture id.</p>
 <li><p><strong>matrix_porosity</strong> (<em>float</em>) – perosity of the matrix</p></li>
 <li><p><strong>matrix_perm</strong> (<em>float</em>) – permeability of the matrix cells without fratures</p></li>
 <li><p><strong>lump_diag_terms</strong> (<em>bool</em>) – Default is False</p></li>
-<li><p><strong>correction_factor</strong> (<em>bool</em>) – Default is True</p></li>
+<li><p><strong>correction_factor</strong> (<em>bool</em>) – Default is False</p></li>
+<li><p><strong>cell_fracture_weight</strong> (<em>dict</em>) – Optional. Keys: cell number, Entries: list of fracture-cell area weights parallel to cell_fracture_id, from mapdfn_cell_weights. Default None keeps the flat-cut mapping (w = 1).</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -1270,6 +1457,7 @@ number of intersecting fractures followed by each intersecting fracture id.</p>
 </ol>
 </dd></dl>
 
+</section>
 </section>
 <section id="dfm">
 <h2>DFM<a class="headerlink" href="#dfm" title="Link to this heading"></a></h2>

@@ -5,16 +5,16 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>pydfnworks.dfnFlow.mass_balance &mdash; dfnWorks 2.12.2 (Released 16-11-2026) documentation</title>
+  <title>pydfnworks.dfnFlow.mass_balance &mdash; dfnWorks 2.13.1 (Released 9-12-2026) documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=03e43079" />
-      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=e59714d7" />
 
   
       <script src="../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../_static/documentation_options.js?v=430d9000"></script>
-      <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
-      <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../../../_static/documentation_options.js?v=5e06ed3c"></script>
+      <script src="../../../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" /> 
@@ -166,64 +166,67 @@
 <span class="sd">    ----------</span>
 <span class="sd">        darcy_vel_file : string</span>
 <span class="sd">            Name of concatenated Darcy velocity file</span>
-<span class="sd">        </span>
+
 <span class="sd">        boundary_file : string</span>
-<span class="sd">             ex file for the inflow boundary</span>
+<span class="sd">            ex file for the inflow boundary</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">        mass_rate : float</span>
-<span class="sd">            Mass flow rate across the inflow boundary</span>
-<span class="sd">        </span>
+<span class="sd">            Mass flow rate across the inflow boundary [kg/s]</span>
+
 <span class="sd">        volume_rate : float</span>
-<span class="sd">            Volumetric flow rate across the inflow boundary</span>
+<span class="sd">            Volumetric flow rate across the inflow boundary [m^3/s]</span>
 
 <span class="sd">    Notes</span>
-<span class="sd">    --------</span>
-<span class="sd">        None</span>
-<span class="sd">&#39;&#39;&#39;</span>
-    <span class="c1"># Calculate the mass flow rate</span>
-    <span class="n">mass_rate</span> <span class="o">=</span> <span class="mf">0.0</span>  <span class="c1">#kg/s</span>
-    <span class="n">volume_rate</span> <span class="o">=</span> <span class="mf">0.0</span>  <span class="c1">#m^3/s</span>
+<span class="sd">    -----</span>
+<span class="sd">        Handles boundary files with either a single cell or multiple cells</span>
+<span class="sd">        uniformly. Sign convention: flux from cell_up -&gt; cell_down is</span>
+<span class="sd">        positive when cell_up is on the boundary (outflow direction from</span>
+<span class="sd">        the boundary cell), negative when cell_down is on the boundary.</span>
+<span class="sd">    &#39;&#39;&#39;</span>
+    <span class="c1"># Load boundary cell IDs, normalizing to a 1-D array regardless of</span>
+    <span class="c1"># whether the file contains a single row or many.</span>
+    <span class="n">boundary_data</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_2d</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">genfromtxt</span><span class="p">(</span><span class="n">boundary_file</span><span class="p">,</span> <span class="n">skip_header</span><span class="o">=</span><span class="mi">1</span><span class="p">))</span>
+    <span class="n">boundary_cells</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">boundary_data</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span><span class="o">.</span><span class="n">tolist</span><span class="p">())</span>
 
-    <span class="n">dat_boundary</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">genfromtxt</span><span class="p">(</span><span class="n">boundary_file</span><span class="p">,</span> <span class="n">skip_header</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
-    <span class="n">dat</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">genfromtxt</span><span class="p">(</span><span class="n">darcy_vel_file</span><span class="p">)</span>
-    <span class="k">for</span> <span class="n">cell</span> <span class="ow">in</span> <span class="n">dat_boundary</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]:</span>
-        <span class="k">if</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">dat</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="nb">int</span><span class="p">(</span><span class="n">cell</span><span class="p">))):</span>
-            <span class="n">ids</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">dat</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="nb">int</span><span class="p">(</span><span class="n">cell</span><span class="p">))[</span><span class="mi">0</span><span class="p">]</span>
-            <span class="k">for</span> <span class="n">idx</span> <span class="ow">in</span> <span class="n">ids</span><span class="p">:</span>
-                <span class="n">cell_up</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">dat</span><span class="p">[</span><span class="n">idx</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span>
-                <span class="n">cell_down</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">dat</span><span class="p">[</span><span class="n">idx</span><span class="p">,</span> <span class="mi">1</span><span class="p">])</span>
-                <span class="n">mass_flux</span> <span class="o">=</span> <span class="n">dat</span><span class="p">[</span><span class="n">idx</span><span class="p">,</span> <span class="mi">2</span><span class="p">]</span>  <span class="c1"># in m/s , darcy flux, right? m3/m2/s</span>
-                <span class="n">density</span> <span class="o">=</span> <span class="n">dat</span><span class="p">[</span><span class="n">idx</span><span class="p">,</span> <span class="mi">3</span><span class="p">]</span>  <span class="c1"># in kg/m3</span>
-                <span class="n">area</span> <span class="o">=</span> <span class="n">dat</span><span class="p">[</span><span class="n">idx</span><span class="p">,</span> <span class="mi">4</span><span class="p">]</span>  <span class="c1"># in m^2</span>
-                <span class="k">if</span> <span class="p">(</span><span class="n">cell_up</span> <span class="o">==</span> <span class="nb">int</span><span class="p">(</span><span class="n">cell</span><span class="p">)):</span>
-                    <span class="n">mass_rate</span> <span class="o">=</span> <span class="n">mass_flux</span> <span class="o">*</span> <span class="n">area</span> <span class="o">*</span> \
-                    <span class="n">density</span> <span class="o">+</span> <span class="n">mass_rate</span>  <span class="c1"># in kg/s</span>
-                    <span class="n">volume_rate</span> <span class="o">=</span> <span class="n">mass_flux</span> <span class="o">*</span> <span class="n">area</span> <span class="o">+</span> <span class="n">volume_rate</span>  <span class="c1">#in m3/s</span>
-                <span class="k">else</span><span class="p">:</span>
-                    <span class="n">mass_rate</span> <span class="o">=</span> <span class="o">-</span> <span class="n">mass_flux</span> <span class="o">*</span> <span class="n">area</span> <span class="o">*</span> \
-                    <span class="n">density</span> <span class="o">+</span> <span class="n">mass_rate</span>  <span class="c1"># in kg/s</span>
-                    <span class="n">volume_rate</span> <span class="o">=</span> <span class="o">-</span><span class="n">mass_flux</span> <span class="o">*</span> <span class="n">area</span> <span class="o">+</span> <span class="n">volume_rate</span>  <span class="c1">#in m3/s</span>
-                <span class="c1">#print cell_up, cell_down, mass_flux, density, area, mass_rate, volume_rate</span>
-        <span class="k">if</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">dat</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="nb">int</span><span class="p">(</span><span class="n">cell</span><span class="p">))):</span>
-            <span class="n">ids</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">dat</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="nb">int</span><span class="p">(</span><span class="n">cell</span><span class="p">))[</span><span class="mi">0</span><span class="p">]</span>
-            <span class="k">for</span> <span class="n">idx</span> <span class="ow">in</span> <span class="n">ids</span><span class="p">:</span>
-                <span class="n">cell_up</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">dat</span><span class="p">[</span><span class="n">idx</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span>
-                <span class="n">cell_down</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">dat</span><span class="p">[</span><span class="n">idx</span><span class="p">,</span> <span class="mi">1</span><span class="p">])</span>
-                <span class="n">mass_flux</span> <span class="o">=</span> <span class="n">dat</span><span class="p">[</span><span class="n">idx</span><span class="p">,</span> <span class="mi">2</span><span class="p">]</span>  <span class="c1"># in m/s</span>
-                <span class="n">density</span> <span class="o">=</span> <span class="n">dat</span><span class="p">[</span><span class="n">idx</span><span class="p">,</span> <span class="mi">3</span><span class="p">]</span>  <span class="c1"># in kg/m3</span>
-                <span class="n">area</span> <span class="o">=</span> <span class="n">dat</span><span class="p">[</span><span class="n">idx</span><span class="p">,</span> <span class="mi">4</span><span class="p">]</span>  <span class="c1"># in m^2</span>
-                <span class="k">if</span> <span class="p">(</span><span class="n">cell_up</span> <span class="o">==</span> <span class="nb">int</span><span class="p">(</span><span class="n">cell</span><span class="p">)):</span>
-                    <span class="n">mass_rate</span> <span class="o">=</span> <span class="n">mass_flux</span> <span class="o">*</span> <span class="n">area</span> <span class="o">*</span> \
-                    <span class="n">density</span> <span class="o">+</span> <span class="n">mass_rate</span>  <span class="c1"># in kg/s</span>
-                    <span class="n">volume_rate</span> <span class="o">=</span> <span class="n">mass_flux</span> <span class="o">*</span> <span class="n">area</span> <span class="o">+</span> <span class="n">volume_rate</span>  <span class="c1">#in m3/s</span>
-                <span class="k">else</span><span class="p">:</span>
-                    <span class="n">mass_rate</span> <span class="o">=</span> <span class="o">-</span> <span class="n">mass_flux</span> <span class="o">*</span> <span class="n">area</span> <span class="o">*</span> \
-                    <span class="n">density</span> <span class="o">+</span> <span class="n">mass_rate</span>  <span class="c1"># in kg/s</span>
-                    <span class="n">volume_rate</span> <span class="o">=</span> <span class="o">-</span><span class="n">mass_flux</span> <span class="o">*</span> <span class="n">area</span> <span class="o">+</span> <span class="n">volume_rate</span>  <span class="c1">#in m3/s</span>
-                <span class="c1">#print cell_up, cell_down, mass_flux, density, area, mass_rate, volume_rate</span>
+    <span class="c1"># Load Darcy velocity data, also normalized to 2-D.</span>
+    <span class="n">dat</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_2d</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">genfromtxt</span><span class="p">(</span><span class="n">darcy_vel_file</span><span class="p">))</span>
+
+    <span class="n">mass_rate</span> <span class="o">=</span> <span class="mf">0.0</span>    <span class="c1"># kg/s</span>
+    <span class="n">volume_rate</span> <span class="o">=</span> <span class="mf">0.0</span>  <span class="c1"># m^3/s</span>
+
+    <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">dat</span><span class="p">:</span>
+        <span class="n">cell_up</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+        <span class="n">cell_down</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+        <span class="n">mass_flux</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span>  <span class="c1"># darcy flux [m/s] (i.e. m^3/m^2/s)</span>
+        <span class="n">density</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span>    <span class="c1"># kg/m^3</span>
+        <span class="n">area</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span>       <span class="c1"># m^2</span>
+
+        <span class="n">up_on_boundary</span> <span class="o">=</span> <span class="n">cell_up</span> <span class="ow">in</span> <span class="n">boundary_cells</span>
+        <span class="n">down_on_boundary</span> <span class="o">=</span> <span class="n">cell_down</span> <span class="ow">in</span> <span class="n">boundary_cells</span>
+
+        <span class="c1"># Skip connections that don&#39;t touch the boundary at all.</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">up_on_boundary</span> <span class="ow">or</span> <span class="n">down_on_boundary</span><span class="p">):</span>
+            <span class="k">continue</span>
+
+        <span class="n">volumetric</span> <span class="o">=</span> <span class="n">mass_flux</span> <span class="o">*</span> <span class="n">area</span>
+        <span class="n">massic</span> <span class="o">=</span> <span class="n">volumetric</span> <span class="o">*</span> <span class="n">density</span>
+
+        <span class="c1"># If the boundary cell is on the &quot;up&quot; side, flux leaves it as +.</span>
+        <span class="c1"># If on the &quot;down&quot; side, flux into it is -.  When both endpoints</span>
+        <span class="c1"># are boundary cells the contributions cancel, which is correct.</span>
+        <span class="n">sign</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">if</span> <span class="n">up_on_boundary</span><span class="p">:</span>
+            <span class="n">sign</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="k">if</span> <span class="n">down_on_boundary</span><span class="p">:</span>
+            <span class="n">sign</span> <span class="o">-=</span> <span class="mi">1</span>
+
+        <span class="n">mass_rate</span> <span class="o">+=</span> <span class="n">sign</span> <span class="o">*</span> <span class="n">massic</span>
+        <span class="n">volume_rate</span> <span class="o">+=</span> <span class="n">sign</span> <span class="o">*</span> <span class="n">volumetric</span>
+
     <span class="k">return</span> <span class="n">mass_rate</span><span class="p">,</span> <span class="n">volume_rate</span>
+
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">dump_effective_perm</span><span class="p">(</span><span class="n">local_jobname</span><span class="p">,</span> <span class="n">mass_rate</span><span class="p">,</span> <span class="n">volume_rate</span><span class="p">,</span> <span class="n">domain</span><span class="p">,</span>
@@ -365,7 +368,9 @@
                                <span class="bp">self</span><span class="o">.</span><span class="n">domain</span><span class="p">,</span> <span class="n">direction</span><span class="p">,</span> <span class="n">inflow_pressure</span><span class="p">,</span>
                                <span class="n">outflow_pressure</span><span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">print_log</span><span class="p">(</span><span class="s2">&quot;--&gt; Complete&quot;</span><span class="p">)</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">keff</span> <span class="o">=</span> <span class="n">keff</span></div>
+    <span class="bp">self</span><span class="o">.</span><span class="n">keff</span> <span class="o">=</span> <span class="n">keff</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">volume_rate</span> <span class="o">=</span> <span class="n">volume_rate</span>
+    <span class="k">return</span> <span class="n">volume_rate</span>  </div>
 
 </pre></div>
 

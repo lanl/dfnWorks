@@ -5,16 +5,16 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_tag_cells &mdash; dfnWorks 2.12.2 (Released 16-11-2026) documentation</title>
+  <title>pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_tag_cells &mdash; dfnWorks 2.13.1 (Released 9-12-2026) documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=03e43079" />
-      <link rel="stylesheet" type="text/css" href="../../../../../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../../../../../_static/css/theme.css?v=e59714d7" />
 
   
       <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../../_static/documentation_options.js?v=430d9000"></script>
-      <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
-      <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../../../../../_static/documentation_options.js?v=5e06ed3c"></script>
+      <script src="../../../../../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../../../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../../../../../genindex.html" />
     <link rel="search" title="Search" href="../../../../../search.html" /> 
@@ -88,19 +88,12 @@
              
   <h1>Source code for pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_tag_cells</h1><div class="highlight"><pre>
 <span></span><span class="sd">&#39;&#39;&#39;</span>
-<span class="sd">   mapdfn.py</span>
+<span class="sd">   mapdfn_tag_cells.py</span>
 
-<span class="sd">   Take output of dfnWorks-Version2.0:</span>
-<span class="sd">   normal_vectors.dat, translations.dat, radii_Final.dat,</span>
-<span class="sd">   perm.dat, aperture.dat</span>
-<span class="sd">   and map dfn into a regular grid for continuous porous medium representation</span>
-
-<span class="sd">   Usage: Call the methods in this script with map.py</span>
+<span class="sd">   Identify the fractures that cross each cell of the ECPM grid, from the</span>
+<span class="sd">   fracture normals, centers, and radii.</span>
 
 <span class="sd">   Dependencies: transformations.py copyright Christoph Gohlke and UC Regents</span>
-<span class="sd">                 numpy</span>
-<span class="sd">                 h5py</span>
-<span class="sd">                 time</span>
 
 <span class="sd">   Authors: Emily Stein (ergiamb@sandia.gov)</span>
 <span class="sd">            Kris Kuhlman (klkuhl@sandia.gov)</span>
@@ -198,8 +191,9 @@
 <span class="w">    </span><span class="sd">&quot;&quot;&quot; Identify intersecting fractures for each cell of the ECPM domain.</span>
 <span class="sd">    Extent of ECPM domain is determined by nx,ny,nz, and d (see below).</span>
 <span class="sd">    ECPM domain can be smaller than the DFN domain.</span>
-<span class="sd">    Return numpy array (fracture) that contains for each cell:</span>
-<span class="sd">    number of intersecting fractures followed by each intersecting fracture id.</span>
+<span class="sd">    A cell is tagged with a fracture when the cell center lies within the</span>
+<span class="sd">    fracture radius (measured in the fracture plane) and the fracture plane</span>
+<span class="sd">    separates the cell corners.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    -----------------</span>
@@ -256,8 +250,15 @@
         <span class="n">direction</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cross</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">normal</span><span class="p">)</span>
         <span class="c1">#cosa = np.dot([0,0,1],normal)/(np.linalg.norm([0,0,1])*np.linalg.norm(normal)) #frobenius norm = length</span>
         <span class="c1">#above evaluates to normal[2], so:</span>
-        <span class="n">angle</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arccos</span><span class="p">(</span><span class="n">normal</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>  <span class="c1"># everything is in radians</span>
-        <span class="n">M</span> <span class="o">=</span> <span class="n">tr</span><span class="o">.</span><span class="n">rotation_matrix</span><span class="p">(</span><span class="n">angle</span><span class="p">,</span> <span class="n">direction</span><span class="p">)</span>
+        <span class="n">angle</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arccos</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">normal</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="o">-</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">))</span>  <span class="c1"># everything is in radians</span>
+        <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">direction</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-12</span><span class="p">:</span>
+            <span class="c1"># horizontal fracture (normal = +/- z): the rotation axis is</span>
+            <span class="c1"># undefined, and the fracture is already in the xy plane. The</span>
+            <span class="c1"># identity keeps |z| and the in-plane radius, which is all the</span>
+            <span class="c1"># tagging test uses.</span>
+            <span class="n">M</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">4</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">M</span> <span class="o">=</span> <span class="n">tr</span><span class="o">.</span><span class="n">rotation_matrix</span><span class="p">(</span><span class="n">angle</span><span class="p">,</span> <span class="n">direction</span><span class="p">)</span>
         <span class="c1">#find fracture in domain coordinates so can look for nearby cells</span>
         <span class="c1"># This can be rebuilt using the polygon boundary</span>
 

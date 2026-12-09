@@ -119,6 +119,18 @@ BiGraFV
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 ``DFN.bigrafv()`` converts the bipartite graph of a DFN into PFLOTRAN unstructured grid input files (``.uge``, boundary ``.ex`` files and ``dfn_properties.h5``).
 
+Each fracture becomes one cell, whose volume is the fracture surface area times its aperture and whose center is the centroid of the final (truncated) fracture polygon. Each fracture-fracture intersection becomes one face between the two cells. The face point is the projection of the intersection onto the line between the two centers, kept at least ``face_eps`` (default 5 %) of that distance from either center. The face area uses an effective aperture that preserves the conductance of the path through the intersection, scaled by the ratio of the straight-line distance to the path length so that PFLOTRAN's two-point flux gives the graph's conductance. The network is not meshed, so PFLOTRAN runs on a few thousand cells instead of millions.
+
+The method is described in Sutton, Hyman and Navarre-Sitchler, `BiGraFV: A K-Orthogonal Bipartite Graph Reduction for Scalable Fracture Flow and Reactive Transport Simulation <https://arxiv.org/abs/2612.02836>`_ (arXiv:2612.02836).
+
+.. code-block:: python
+
+    G = DFN.create_graph("bipartite", inflow="left", outflow="right")
+    DFN.bigrafv(G)
+    DFN.pflotran()
+
+Use PFLOTRAN's default ``PERM_TENSOR_TO_SCALAR_MODEL`` for unstructured grids (``POTENTIAL``), which applies each cell's isotropic permeability unchanged along every connection. ``LINEAR`` scales it by :math:`|n_x| + |n_y| + |n_z|` (up to :math:`\sqrt{3}`) and must not be used. Flow on the graph is lower than on the meshed DFN; ``examples/bigrafv_TPL`` shows how to scale the permeabilities by :math:`\alpha = Q_{DFN} / Q_{graph}` to correct this bias.
+
 Boundary Treatment
 ------------------------
 
@@ -140,7 +152,7 @@ The boundary face adds a resistance :math:`1/(kR)` in series with the fracture's
 
 Before the ``.uge`` is written, ``check_graph_uge`` checks that every cell center and ``.uge`` face point is inside the domain and every ``.ex`` face point is outside it.
 
-Functions
+BiGraFV Functions
 ------------------------
 
 .. automodule:: pydfnworks.dfnGraph.bigrafv.bigrafv
