@@ -1,17 +1,10 @@
 '''
-   mapdfn.py
+   mapdfn_tag_cells.py
 
-   Take output of dfnWorks-Version2.0:
-   normal_vectors.dat, translations.dat, radii_Final.dat,
-   perm.dat, aperture.dat
-   and map dfn into a regular grid for continuous porous medium representation
-
-   Usage: Call the methods in this script with map.py
+   Identify the fractures that cross each cell of the ECPM grid, from the
+   fracture normals, centers, and radii.
 
    Dependencies: transformations.py copyright Christoph Gohlke and UC Regents
-                 numpy
-                 h5py
-                 time
 
    Authors: Emily Stein (ergiamb@sandia.gov)
             Kris Kuhlman (klkuhl@sandia.gov)
@@ -107,8 +100,9 @@ def mapdfn_tag_cells(self, origin, num_cells, nx, ny, nz, cell_size):
     """ Identify intersecting fractures for each cell of the ECPM domain.
     Extent of ECPM domain is determined by nx,ny,nz, and d (see below).
     ECPM domain can be smaller than the DFN domain.
-    Return numpy array (fracture) that contains for each cell:
-    number of intersecting fractures followed by each intersecting fracture id.
+    A cell is tagged with a fracture when the cell center lies within the
+    fracture radius (measured in the fracture plane) and the fracture plane
+    separates the cell corners.
 
     Parameters
     -----------------
@@ -165,8 +159,15 @@ def mapdfn_tag_cells(self, origin, num_cells, nx, ny, nz, cell_size):
         direction = np.cross([0, 0, 1], normal)
         #cosa = np.dot([0,0,1],normal)/(np.linalg.norm([0,0,1])*np.linalg.norm(normal)) #frobenius norm = length
         #above evaluates to normal[2], so:
-        angle = np.arccos(normal[2])  # everything is in radians
-        M = tr.rotation_matrix(angle, direction)
+        angle = np.arccos(np.clip(normal[2], -1.0, 1.0))  # everything is in radians
+        if np.linalg.norm(direction) < 1e-12:
+            # horizontal fracture (normal = +/- z): the rotation axis is
+            # undefined, and the fracture is already in the xy plane. The
+            # identity keeps |z| and the in-plane radius, which is all the
+            # tagging test uses.
+            M = np.eye(4)
+        else:
+            M = tr.rotation_matrix(angle, direction)
         #find fracture in domain coordinates so can look for nearby cells
         # This can be rebuilt using the polygon boundary
 

@@ -78,6 +78,12 @@ committed baselines:
 
 See `tests/regression/README.md` for tiers, baselines and the HTML report.
 
+Unit tests check individual pydfnworks functions (for example, the ECPM
+upscaling in `test_mapdfn_ecpm.py`) against analytic results. They need only
+NumPy and run in a few seconds:
+
+    $ python3 -m pytest tests/unit
+
 ## Installation Requirements for Native Build
 Tools that you will need to run the dfnWorks work flow are described in 
 this section. VisIt and ParaView, which enable visualization of desired 
@@ -95,7 +101,7 @@ pydfnworks requires Python 3.10 or newer. We recommend using a conda or
 virtual environment.
 pydfnworks requires the following python modules: ``numpy``, ``networkx``,
 ``h5py``, ``scipy``, ``matplotlib``, ``mplstereonet``, ``fpdf``, ``seaborn``,
-``pyvtk``, ``mpmath``, and ``pandas``. They are listed in ``pydfnworks/requirements.txt`` and
+``mpmath``, and ``pandas``. They are listed in ``pydfnworks/requirements.txt`` and
 are installed automatically with pydfnworks, or can be installed directly with
 
 ```bash
