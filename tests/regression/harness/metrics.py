@@ -307,6 +307,40 @@ def stress_metrics(outdir):
     return metrics, missing
 
 
+def _read_uge(path):
+    """Cells and connections of a PFLOTRAN explicit unstructured grid (.uge)."""
+    lines = Path(path).read_text().split("\n")
+    n_cells = int(lines[0].split()[1])
+    cells = np.loadtxt(lines[1:1 + n_cells], ndmin=2)
+    n_conns = int(lines[1 + n_cells].split()[1])
+    conns = np.loadtxt(lines[2 + n_cells:2 + n_cells + n_conns], ndmin=2)
+    return cells, conns
+
+
+def bigrafv_metrics(outdir):
+    """BiGraFV graph mesh: .uge cells and connections, and the six boundary .ex files."""
+    metrics, missing = {}, []
+    uge = Path(outdir) / "full_mesh_vol_area.uge"
+    if not uge.is_file():
+        return {}, ["full_mesh_vol_area.uge"]
+    cells, conns = _read_uge(uge)
+    metrics["bigrafv.n_cells"] = int(len(cells))
+    metrics["bigrafv.n_connections"] = int(len(conns))
+    metrics["bigrafv.sum_volume"] = float(cells[:, 4].sum())
+    metrics["bigrafv.sum_area"] = float(conns[:, 5].sum())
+    metrics["bigrafv.min_area"] = float(conns[:, 5].min())
+    for name in ("top", "bottom", "left_w", "front_n", "right_e", "back_s"):
+        ex = Path(outdir) / f"boundary_{name}.ex"
+        if not ex.is_file():
+            missing.append(ex.name)
+            continue
+        lines = ex.read_text().splitlines()
+        rows = np.loadtxt(lines[1:], ndmin=2) if len(lines) > 1 else np.zeros((0, 5))
+        metrics[f"bigrafv.{name}.n_faces"] = int(len(rows))
+        metrics[f"bigrafv.{name}.sum_area"] = float(rows[:, 4].sum()) if len(rows) else 0.0
+    return metrics, missing
+
+
 def split_stage(stage):
     """'gen' -> ('gen', None); 'gen:output_prune' -> ('gen', 'output_prune')."""
     name, _, subdir = stage.partition(":")
@@ -351,6 +385,8 @@ def collect(stages, scratch, outdir):
             m, miss = ecpm_metrics(scratch)
         elif stage == "stress":
             m, miss = stress_metrics(outdir)
+        elif stage == "bigrafv":
+            m, miss = bigrafv_metrics(outdir)
         else:
             raise ValueError(f"unknown stage {stage!r}")
         if subdir:
