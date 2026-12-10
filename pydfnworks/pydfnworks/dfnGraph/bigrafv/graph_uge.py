@@ -4,47 +4,52 @@ import pandas as pd
 
 def make_connection_data_frame(self, G):
     r"""
-    Build the internal connection table from the bipartite graph.
+    Construct the interior connection table from the bipartite graph.
 
-    Each intersection node with exactly two fracture neighbours (and no
-    source or target neighbour) becomes one connection. The connection
-    aperture :math:`b_A` is chosen so that a PFLOTRAN connection with
-    permeability :math:`k = b^2/12` has the same cubic-law hydraulic
-    resistance as the two fracture segments it replaces:
+    Each fracture-intersection vertex adjacent to exactly two fracture
+    vertices (and to neither the source nor the target vertex) defines one
+    connection :math:`\sigma_{ij}`. An effective connection aperture
+    :math:`b_{A,ij}` is defined such that the finite-volume connection
+    reproduces the hydraulic resistance of the two original fracture-side
+    segments under the parallel-plate relation :math:`k = b^2/12`,
 
     .. math::
 
-        b_A = \frac{l_1/b_1^2 + l_2/b_2^2}{l_1/b_1^3 + l_2/b_2^3},
-        \qquad A = w \, b_A
+        b_{A,ij} = \frac{\ell_i/b_i^2 + \ell_j/b_j^2}{\ell_i/b_i^3 + \ell_j/b_j^3},
+        \qquad A_{ij} = b_{A,ij}\, w_{ij},
 
-    where :math:`b_1, b_2` are the fracture apertures, :math:`l_1, l_2` are
-    the distances from each fracture center to the intersection point, and
-    :math:`w` is the intersection length.
+    where :math:`b_i` and :math:`b_j` are the fracture apertures,
+    :math:`\ell_i` and :math:`\ell_j` are the distances from the pressure
+    points to the physical intersection :math:`\mathbf{g}_{ij}`, and
+    :math:`w_{ij}` is the intersection width.
 
     Parameters
     ----------
     self : object
         DFN Class.
     G : networkx.Graph
-        Bipartite graph of the DFN. Fracture nodes need ``aperture`` and
-        ``center`` attributes (``center`` is set by
-        :func:`make_cell_data_frame`). Intersection nodes need ``x``,
-        ``y``, ``z`` and ``length`` attributes.
+        Bipartite graph of the DFN. Fracture vertices require the
+        ``aperture`` and ``center`` attributes (``center`` is set by
+        :func:`make_cell_data_frame`). Intersection vertices require the
+        ``x``, ``y``, ``z``, and ``length`` attributes.
 
     Returns
     -------
     pandas.DataFrame
-        Connection table with columns ``i``, ``j``, ``xc``, ``yc``, ``zc``
-        and ``area``, where ``(xc, yc, zc)`` is the intersection point.
+        Connection table with columns ``i``, ``j``, ``xc``, ``yc``, ``zc``,
+        and ``area``, where ``(xc, yc, zc)`` is the physical intersection
+        :math:`\mathbf{g}_{ij}` and ``area`` is :math:`A_{ij}`.
 
     Notes
     -----
-    The connection area is also stored on the graph as
-    ``G.nodes[u]['area']`` for each intersection node ``u``.
+    The effective hydraulic area is also stored on the graph as
+    ``G.nodes[u]['area']`` for each intersection vertex ``u``.
 
-    Logs an error and exits if :func:`make_cell_data_frame` has not been
-    run first (fracture nodes have no ``center``), or if :math:`b_A` would
-    divide by zero (both distances are zero or an aperture is zero).
+    The run terminates with an error if :func:`make_cell_data_frame` has not
+    been called (the fracture vertices have no ``center``), if an aperture
+    is zero or negative, or if :math:`b_{A,ij}` is undefined because both
+    pressure points coincide with the intersection
+    (:math:`\ell_i = \ell_j = 0`).
     """
     conns = []
     for u in G.intersections:
@@ -102,42 +107,42 @@ def make_connection_data_frame(self, G):
 
 
 def add_boundary_nodes_as_conns(self, G, altered_cells_df, conns_df, boundaries_df):
-    """
-    Append boundary connections to the internal connection table.
+    r"""
+    Append the boundary connections to the interior connection table.
 
-    Each boundary row connects a helper cell from
-    :func:`add_boundary_nodes_as_cells` to its parent fracture cell. The
-    graph node of the connection is the boundary point, which is also the
-    helper cell center, so :func:`compute_graph_to_pflotran_geometries`
-    places the face point at the midpoint between the helper cell and the
-    fracture center. The helper cell has its parent fracture's
-    permeability, so the face position does not change the flow. The
-    connection area is the boundary intersection length times the fracture
-    aperture.
+    Each boundary intersection connects a boundary helper cell from
+    :func:`add_boundary_nodes_as_cells` to its fracture control volume. The
+    intersection coincides with the helper-cell pressure point, so
+    :func:`compute_graph_to_pflotran_geometries` places the computational
+    face at the midpoint of the two pressure points. The helper cell has
+    the permeability of its fracture, so the face location does not affect
+    the transmissibility. The connection area is the intersection width
+    times the fracture aperture, :math:`w\,b_i`.
 
     Parameters
     ----------
     self : object
         DFN Class.
     G : networkx.Graph
-        Bipartite graph of the DFN. Fracture nodes need an ``aperture``
-        attribute.
+        Bipartite graph of the DFN. Fracture vertices require the
+        ``aperture`` attribute.
     altered_cells_df : pandas.DataFrame
-        Cell table with fracture cells and boundary helper cells, from
-        :func:`add_boundary_nodes_as_cells`. Helper cells have
-        ``row_type == "boundary"``.
+        Control-volume table with the fracture control volumes and the
+        boundary helper cells, from :func:`add_boundary_nodes_as_cells`.
+        Helper cells have ``row_type == "boundary"``.
     conns_df : pandas.DataFrame
-        Internal connection table from :func:`make_connection_data_frame`.
+        Interior connection table from :func:`make_connection_data_frame`.
     boundaries_df : pandas.DataFrame
-        Boundary table from :func:`extract_graph_boundaries_from_dfn`, with
-        columns ``neg_id``, ``id``, ``x``, ``y``, ``z`` and ``length``.
+        Boundary intersection table from
+        :func:`extract_graph_boundaries_from_dfn`, with columns ``neg_id``,
+        ``id``, ``x``, ``y``, ``z``, and ``length``.
 
     Returns
     -------
     pandas.DataFrame
-        Connection table with the internal connections followed by the
-        boundary connections. Columns are ``i``, ``j``, ``xc``, ``yc``,
-        ``zc`` and ``area``.
+        Connection table with the interior connections followed by the
+        boundary connections, with columns ``i``, ``j``, ``xc``, ``yc``,
+        ``zc``, and ``area``.
     """
     boundaries_df_copy = boundaries_df.copy()
     altered_cells_df_copy = altered_cells_df.copy()
@@ -182,12 +187,12 @@ def add_boundary_nodes_as_conns(self, G, altered_cells_df, conns_df, boundaries_
 
 def polygon_centroid(points):
     """
-    Area-weighted centroid of a planar polygon.
+    Compute the area-weighted centroid of a planar polygon.
 
     Parameters
     ----------
     points : numpy.ndarray
-        Polygon vertices in order, shape ``(n, 3)``.
+        Ordered polygon vertices, with shape ``(n, 3)``.
 
     Returns
     -------
@@ -207,28 +212,31 @@ def polygon_centroid(points):
 
 
 def make_cell_data_frame(self, G):
-    """
-    Build the fracture cell table, one cell per fracture.
+    r"""
+    Construct the fracture control-volume table, with one control volume
+    per fracture.
 
-    The cell volume is fracture surface area times aperture, and the cell
-    center is the area-weighted centroid of the fracture's final
-    (truncated) polygon. Both are also stored on the graph as
-    ``G.nodes[i]['volume']`` and ``G.nodes[i]['center']``.
+    The control-volume size is the fracture surface area times the
+    aperture, and the pressure point :math:`\mathbf{x}_i` is the
+    area-weighted centroid of the final (truncated) fracture polygon. Both
+    are also stored on the graph as ``G.nodes[i]['volume']`` and
+    ``G.nodes[i]['center']``.
 
     Parameters
     ----------
     self : object
-        DFN Class. ``surface_area``, ``aperture``, ``polygons`` and
-        ``num_frac`` must be set. ``polygons`` is read from
-        ``dfnGen_output/polygons.dat`` if it is not loaded.
+        DFN Class. ``surface_area``, ``aperture``, ``polygons``, and
+        ``num_frac`` must be set. If ``polygons`` is not loaded, it is read
+        from ``dfnGen_output/polygons.dat``.
     G : networkx.Graph
         Bipartite graph of the DFN. Fracture ``i`` (1-based) must be the
-        node ``G.nodes[i]``.
+        vertex ``G.nodes[i]``.
 
     Returns
     -------
     pandas.DataFrame
-        Cell table with columns ``id``, ``x``, ``y``, ``z`` and ``volume``.
+        Control-volume table with columns ``id``, ``x``, ``y``, ``z``, and
+        ``volume``.
 
     Notes
     -----
@@ -236,10 +244,11 @@ def make_cell_data_frame(self, G):
 
     The pre-truncation fracture center (``self.centers``, from
     ``translations.dat``) is not used, because for a truncated fracture it
-    can lie outside the fracture and the domain. The centroid of a
-    truncated polygon is always inside the fracture and the domain, so
-    boundary ``.ex`` faces always fall outside the domain. Logs an error
-    and exits if a polygon has zero area.
+    can lie outside both the fracture and the domain. The centroid of a
+    truncated polygon always lies inside the fracture and the domain, which
+    satisfies the partition condition of a valid TPFA mesh and ensures that
+    every boundary ``.ex`` face lies outside the domain. The run terminates
+    with an error if a polygon has zero area.
     """
     self.volume = self.surface_area * self.aperture
 
@@ -270,44 +279,48 @@ def make_cell_data_frame(self, G):
 def add_boundary_nodes_as_cells(self, G, cells_df, boundaries_df,
                                 boundary_volume_fraction=1e-6):
     """
-    Add one helper cell per boundary connection, keeping total volume fixed.
+    Add one boundary helper cell per boundary intersection while
+    conserving the total volume.
 
-    Each helper cell gets ``boundary_volume_fraction`` times its parent
-    cell's original volume.
-    The parent cell loses the same total, so the parent and its helper
-    cells add up to the original volume.
+    Each helper cell receives a fraction ``boundary_volume_fraction`` of
+    the original volume of its fracture control volume. The same total is
+    removed from the fracture control volume, so the fracture and its
+    helper cells sum to the original volume.
 
     Parameters
     ----------
     self : object
         DFN Class.
     G : networkx.Graph
-        Bipartite graph of the DFN. Not used; kept so all BiGraFV
-        functions take the same arguments.
+        Bipartite graph of the DFN. Not used; retained so that all BiGraFV
+        functions share the same arguments.
     cells_df : pandas.DataFrame
-        Fracture cell table from :func:`make_cell_data_frame`.
+        Fracture control-volume table from :func:`make_cell_data_frame`.
     boundaries_df : pandas.DataFrame
-        Boundary table from :func:`extract_graph_boundaries_from_dfn`, with
-        columns ``neg_id``, ``id``, ``x``, ``y``, ``z`` and ``length``.
+        Boundary intersection table from
+        :func:`extract_graph_boundaries_from_dfn`, with columns ``neg_id``,
+        ``id``, ``x``, ``y``, ``z``, and ``length``.
     boundary_volume_fraction : float, optional
-        Fraction of the parent cell's original volume given to each helper
-        cell. The parent keeps ``1 - boundary_volume_fraction * n_boundary``
-        of its volume.
+        Fraction of the original fracture volume assigned to each helper
+        cell. The fracture control volume retains
+        ``1 - boundary_volume_fraction * n_boundary`` of its volume.
         Default is ``1e-6``.
 
     Returns
     -------
     pandas.DataFrame
-        Cell table with the fracture cells (reduced volumes) followed by the
-        helper cells. Extra columns are ``row_type`` (``"internal"`` or
-        ``"boundary"``), ``parent_cell_id``, ``boundary_index``, ``neg_id``
-        and ``orig_length``. The ``id`` column is renumbered 1, 2, 3, ...
+        Control-volume table with the fracture control volumes (reduced
+        volumes) followed by the helper cells. The additional columns are
+        ``row_type`` (``"internal"`` or ``"boundary"``), ``parent_cell_id``,
+        ``boundary_index``, ``neg_id``, and ``orig_length``. The ``id``
+        column is renumbered 1, 2, 3, ...
 
     Notes
     -----
-    Logs an error and exits if a parent cell would be left with zero or
-    negative volume (``boundary_volume_fraction * n_boundary >= 1``), or if
-    a parent cell and its helper cells do not add up to the original volume
+    The run terminates with an error if a fracture control volume would be
+    left with zero or negative volume
+    (``boundary_volume_fraction * n_boundary >= 1``), or if a fracture
+    control volume and its helper cells do not sum to the original volume
     (absolute tolerance ``1e-9``).
     """
     boundaries_df_copy = boundaries_df.copy()
@@ -365,12 +378,13 @@ def add_boundary_nodes_as_cells(self, G, cells_df, boundaries_df,
 
 def convert_graph_to_data_frames(self, G, boundaries_df, boundary_volume_fraction=1e-6):
     """
-    Build the PFLOTRAN cell and connection tables from the bipartite graph.
+    Construct the control-volume and connection tables from the bipartite
+    graph.
 
-    Runs these steps in order:
+    The tables are constructed in the following order:
 
-    1. Fracture cells with :func:`make_cell_data_frame`.
-    2. Internal connections with :func:`make_connection_data_frame`.
+    1. Fracture control volumes with :func:`make_cell_data_frame`.
+    2. Interior connections with :func:`make_connection_data_frame`.
     3. Boundary helper cells with :func:`add_boundary_nodes_as_cells`.
     4. Boundary connections with :func:`add_boundary_nodes_as_conns`.
 
@@ -381,17 +395,17 @@ def convert_graph_to_data_frames(self, G, boundaries_df, boundary_volume_fractio
     G : networkx.Graph
         Bipartite graph of the DFN.
     boundaries_df : pandas.DataFrame
-        Boundary table from :func:`extract_graph_boundaries_from_dfn`.
+        Boundary intersection table from
+        :func:`extract_graph_boundaries_from_dfn`.
     boundary_volume_fraction : float, optional
-        Passed to :func:`add_boundary_nodes_as_cells`.
-        Default is ``1e-6``.
+        Passed to :func:`add_boundary_nodes_as_cells`. Default is ``1e-6``.
 
     Returns
     -------
     altered_cells_df : pandas.DataFrame
-        Cell table including the boundary helper cells.
+        Control-volume table, including the boundary helper cells.
     conns_df_updated : pandas.DataFrame
-        Connection table including the boundary connections.
+        Connection table, including the boundary connections.
     """
     cells_df = self.make_cell_data_frame(G)
     conns_df = self.make_connection_data_frame(G)

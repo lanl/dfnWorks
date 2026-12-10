@@ -1,17 +1,19 @@
 def write_graph_uge(cells_df, conns_df, filename="full_mesh_vol_area.uge"):
-    """
-    Write the cell and connection tables to a PFLOTRAN unstructured grid (``.uge``) file.
+    r"""
+    Write the control-volume and connection tables to a PFLOTRAN explicit
+    unstructured grid (``.uge``) file.
 
     Parameters
     ----------
     cells_df : pandas.DataFrame
-        Cell table with columns ``id``, ``x``, ``y``, ``z`` and ``volume``.
+        Control-volume table with columns ``id``, ``x``, ``y``, ``z``, and
+        ``volume``.
     conns_df : pandas.DataFrame
         Connection table from :func:`compute_graph_to_pflotran_geometries`,
-        with columns ``i``, ``j``, ``xp``, ``yp``, ``zp`` and ``ahat``.
+        with columns ``i``, ``j``, ``xp``, ``yp``, ``zp``, and ``ahat``.
     filename : str, optional
-        Name of the ``.uge`` file to write. An existing file is overwritten.
-        Default is ``"full_mesh_vol_area.uge"``.
+        Name of the ``.uge`` file. An existing file is overwritten. Default
+        is ``"full_mesh_vol_area.uge"``.
 
     Returns
     -------
@@ -28,7 +30,10 @@ def write_graph_uge(cells_df, conns_df, filename="full_mesh_vol_area.uge"):
         <i>  <j>  <xp>  <yp>  <zp>  <ahat>
         ...
 
-    Values are tab separated. Floats are written in scientific notation
+    Each cell line gives a pressure point and control-volume size, and each
+    connection line gives the computational face location and the
+    effective connection area :math:`\hat{A}_{ij}`. Values are
+    tab-separated. Floating-point values are written in scientific notation
     with 16 digits after the decimal point (``:.16E``).
     """
     with open(filename, "w") as f:

@@ -39,7 +39,7 @@ cd tests/regression && python3 run_regression.py
 
 - ### bigrafv_TPL
 
-    Creates ellipse fractures with tpl distribution (seed 10, 100x50x50 domain). Builds the bipartite graph with DFN.create_graph("bipartite", ...) and converts it to PFLOTRAN inputs with DFN.bigrafv, without meshing. Runs a PFLOTRAN pressure solve (pflotran_graph_pressure.in), restarts it with a tracer run (pflotran_graph_tracer.in), and computes the effective permeability.
+    Creates ellipse fractures with tpl distribution (seed 10, 100x50x50 domain). Builds the bipartite graph with DFN.create_graph("bipartite", ...) and maps it to a finite-volume representation with DFN.bigrafv, without generating a mesh. Runs a steady-state PFLOTRAN pressure solve (pflotran_graph_pressure.in), restarts it with a conservative tracer (pflotran_graph_tracer.in), and computes the effective permeability. Optional blocks run the fully resolved DFN and apply the global hydraulic bias correction.
 
 
 - ### calibrate_p32_from_p10

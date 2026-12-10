@@ -2,27 +2,29 @@ import pandas as pd
 
 def parse_boundary_ex(self, G, intersection_list_path):
     """
-    Read ``intersection_list.dat`` and return its boundary rows.
+    Read the boundary intersections from ``intersection_list.dat``.
 
-    A boundary row joins one domain face (negative id ``-1`` to ``-6``) to
-    one fracture (positive id).
+    A boundary intersection joins one fracture (positive id) to one domain
+    face (negative id, ``-1`` to ``-6``).
 
     Parameters
     ----------
     self : object
         DFN Class.
     G : networkx.Graph
-        Bipartite graph of the DFN. Not used; kept so all BiGraFV
-        functions take the same arguments.
+        Bipartite graph of the DFN. Not used; retained so that all BiGraFV
+        functions share the same arguments.
     intersection_list_path : str
         Path to the dfnWorks ``intersection_list.dat`` file. Each line is
-        ``f1 f2 x y z length``, whitespace separated.
+        ``f1 f2 x y z length``, separated by whitespace.
 
     Returns
     -------
     pandas.DataFrame
-        Boundary table with columns ``neg_id``, ``id``, ``x``, ``y``, ``z``
-        and ``length``, where ``id`` is the fracture id.
+        Boundary intersection table with columns ``neg_id``, ``id``, ``x``,
+        ``y``, ``z``, and ``length``, where ``id`` is the fracture id,
+        ``(x, y, z)`` is the boundary point, and ``length`` is the
+        intersection width.
 
     Notes
     -----
@@ -39,8 +41,8 @@ def parse_boundary_ex(self, G, intersection_list_path):
     ``-6``      ``back_s``
     ==========  ===========
 
-    Empty lines, the ``f1`` header line, lines with fewer than six fields
-    and lines that are not numeric are skipped.
+    Empty lines, the ``f1`` header line, lines with fewer than six fields,
+    and non-numeric lines are skipped.
     """
 
     BOUNDARY_NAME_TO_NEG_ID = {
@@ -102,10 +104,10 @@ def extract_graph_boundaries_from_dfn(
     selected_boundary_ids=None,
 ):
     """
-    Read the boundary connections from a dfnWorks intersection list.
+    Read the boundary intersections from a dfnWorks intersection list.
 
-    Calls :func:`parse_boundary_ex`, then keeps only the faces in
-    ``selected_boundary_ids`` if it is given.
+    Calls :func:`parse_boundary_ex` and, if ``selected_boundary_ids`` is
+    given, retains only the intersections on those faces.
 
     Parameters
     ----------
@@ -114,22 +116,22 @@ def extract_graph_boundaries_from_dfn(
     G : networkx.Graph
         Bipartite graph of the DFN.
     intersection_list_path : str, optional
-        Path to the dfnWorks ``intersection_list.dat`` file.
-        Default is ``"./dfnGen_output/intersection_list.dat"``.
+        Path to the dfnWorks ``intersection_list.dat`` file. Default is
+        ``"./dfnGen_output/intersection_list.dat"``.
     selected_boundary_ids : list of int or None, optional
-        Boundary face ids to keep, e.g. ``[-3, -5]`` for the left and
-        right faces only. If ``None``, all six faces are kept.
-        Default is ``None``.
+        Boundary face ids to retain, e.g., ``[-3, -5]`` for the left and
+        right faces. If ``None``, all six faces are retained. Default is
+        ``None``.
 
     Returns
     -------
     pandas.DataFrame
-        Boundary table with columns ``neg_id``, ``id``, ``x``, ``y``, ``z``
-        and ``length``.
+        Boundary intersection table with columns ``neg_id``, ``id``, ``x``,
+        ``y``, ``z``, and ``length``.
 
     See Also
     --------
-    parse_boundary_ex : Low-level parser for ``intersection_list.dat``.
+    parse_boundary_ex : Parser for ``intersection_list.dat``.
     """
     boundaries_df = self.parse_boundary_ex(
         G,
