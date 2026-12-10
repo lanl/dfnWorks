@@ -1,0 +1,323 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>pydfnworks.dfnGraph.bigrafv.write_boundary_ex &mdash; dfnWorks 2.13.1 (Released 9-12-2026) documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=03e43079" />
+      <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=e59714d7" />
+
+  
+      <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../../../_static/documentation_options.js?v=5e06ed3c"></script>
+      <script src="../../../../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../../index_docs.html" class="icon icon-home">
+            dfnWorks
+              <img src="../../../../_static/dfnworks_logo.png" class="logo" alt="Logo"/>
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../../intro.html">Welcome To dfnWorks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../applications.html">Example Applications</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../setup.html">Setup and Running dfnWorks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../examples.html">Examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../pydfnworks.html">pydfnworks: the dfnWorks python package</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../pydfnGen.html">pydfnworks: dfnGen</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../pydfnFlow.html">pydfnworks: dfnFlow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../pydfnTrans.html">pydfnworks: dfnTrans</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../pydfnGraph.html">pydfnworks: dfnGraph</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../pydfnWorks-well.html">pydfnworks: Well Package</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../dfngen.html">dfnGen - C++ Generation Code</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../dfnflow.html">dfnFlow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../dfntrans.html">dfnTrans</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../output.html">File Descriptions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../publications.html">dfnWorks Publications</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../gallery.html">dfnWorks Gallery</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../tutorial_intro.html">dfnWorks Introduction and Beginner Tutorial</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../tutorial_TPL.html">dfnWorks Tutorial for Truncated Power-Law (TPL)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../tpl_paraview_examples.html">TPL Tutorial: Paraview Display Examples</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../../index_docs.html">dfnWorks</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../../index_docs.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">pydfnworks.dfnGraph.bigrafv.write_boundary_ex</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for pydfnworks.dfnGraph.bigrafv.write_boundary_ex</h1><div class="highlight"><pre>
+<span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">pydfnworks.general.logging</span><span class="w"> </span><span class="kn">import</span> <span class="n">local_print_log</span>
+
+
+<div class="viewcode-block" id="write_ex">
+<a class="viewcode-back" href="../../../../pydfnGraph.html#pydfnworks.dfnGraph.bigrafv.write_boundary_ex.write_ex">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">write_ex</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="n">rows</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Write one PFLOTRAN ``.ex`` boundary file.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    filename : str</span>
+<span class="sd">        Path of the ``.ex`` file to write. An existing file is overwritten.</span>
+<span class="sd">    rows : list of tuple</span>
+<span class="sd">        One ``(node_i, x, y, z, area)`` tuple per boundary face, where</span>
+<span class="sd">        ``node_i`` is the cell id, ``(x, y, z)`` is the face point and</span>
+<span class="sd">        ``area`` is the face area.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    None</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    File format::</span>
+
+<span class="sd">        CONNECTIONS    &lt;count&gt;</span>
+<span class="sd">        &lt;node_i&gt;    &lt;x&gt;    &lt;y&gt;    &lt;z&gt;    &lt;area&gt;</span>
+
+<span class="sd">    Values are tab separated. Floats are written in scientific notation</span>
+<span class="sd">    with 16 digits after the decimal point (``:.16e``).</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="s2">&quot;w&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">g</span><span class="p">:</span>
+        <span class="n">g</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;CONNECTIONS</span><span class="se">\t</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span><span class="si">}</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">node_i</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">area</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">:</span>
+            <span class="n">g</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">node_i</span><span class="p">)</span><span class="si">}</span><span class="se">\t</span><span class="si">{</span><span class="n">x</span><span class="si">:</span><span class="s2">.16e</span><span class="si">}</span><span class="se">\t</span><span class="si">{</span><span class="n">y</span><span class="si">:</span><span class="s2">.16e</span><span class="si">}</span><span class="se">\t</span><span class="si">{</span><span class="n">z</span><span class="si">:</span><span class="s2">.16e</span><span class="si">}</span><span class="se">\t</span><span class="si">{</span><span class="n">area</span><span class="si">:</span><span class="s2">.16e</span><span class="si">}</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="write_boundary_ex_files">
+<a class="viewcode-back" href="../../../../pydfnGraph.html#pydfnworks.dfnGraph.bigrafv.write_boundary_ex.write_boundary_ex_files">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">write_boundary_ex_files</span><span class="p">(</span><span class="n">cells_df</span><span class="p">,</span> <span class="n">boundary_shift</span><span class="o">=</span><span class="mf">0.01</span><span class="p">,</span>
+                            <span class="n">boundary_area_per_dist</span><span class="o">=</span><span class="mf">1e-2</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Write one ``.ex`` boundary file for each of the six domain faces.</span>
+
+<span class="sd">    Each boundary helper cell in ``cells_df`` gets one face. The face point</span>
+<span class="sd">    is the helper cell point moved outward, away from its parent cell</span>
+<span class="sd">    center, by a fraction ``boundary_shift``.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    cells_df : pandas.DataFrame</span>
+<span class="sd">        Cell table from :func:`convert_graph_to_data_frames`, with fracture</span>
+<span class="sd">        cells and boundary helper cells. Columns used:</span>
+
+<span class="sd">        - ``row_type``: ``&quot;internal&quot;`` for fracture cells.</span>
+<span class="sd">        - ``id``: cell id.</span>
+<span class="sd">        - ``x``, ``y``, ``z``: cell point.</span>
+<span class="sd">        - ``neg_id``: boundary face id (``-1`` to ``-6``) for helper cells,</span>
+<span class="sd">          ``NaN`` for fracture cells.</span>
+<span class="sd">        - ``parent_cell_id``: id of the fracture cell the helper cell</span>
+<span class="sd">          belongs to.</span>
+<span class="sd">    boundary_shift : float, optional</span>
+<span class="sd">        Outward shift as a fraction of the distance from the parent cell</span>
+<span class="sd">        center. ``0.01`` moves the point 1 % farther out. Default is ``0.01``.</span>
+<span class="sd">    boundary_area_per_dist : float, optional</span>
+<span class="sd">        Face area per unit distance [m]. Each face gets area</span>
+<span class="sd">        ``boundary_area_per_dist * d``, where ``d`` is the distance from the helper</span>
+<span class="sd">        cell point to its face point. Default is ``1e-2``.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    dict</span>
+<span class="sd">        ``{neg_id: [(node_i, x, y, z, area), ...]}``, the rows written to</span>
+<span class="sd">        each file.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    Files written to the current working directory:</span>
+
+<span class="sd">    ==========================  ==========</span>
+<span class="sd">    File                        ``neg_id``</span>
+<span class="sd">    ==========================  ==========</span>
+<span class="sd">    ``boundary_top.ex``         ``-1``</span>
+<span class="sd">    ``boundary_bottom.ex``      ``-2``</span>
+<span class="sd">    ``boundary_left_w.ex``      ``-3``</span>
+<span class="sd">    ``boundary_front_n.ex``     ``-4``</span>
+<span class="sd">    ``boundary_right_e.ex``     ``-5``</span>
+<span class="sd">    ``boundary_back_s.ex``      ``-6``</span>
+<span class="sd">    ==========================  ==========</span>
+
+<span class="sd">    For a helper cell point :math:`P` with parent center :math:`X_1`, the</span>
+<span class="sd">    face point is</span>
+
+<span class="sd">    .. math::</span>
+
+<span class="sd">        P_{\\text{shifted}} = X_1 + (1 + \\omega)(P - X_1)</span>
+
+<span class="sd">    where :math:`\\omega` = ``boundary_shift``. The face area is</span>
+<span class="sd">    :math:`A = R\\,d` with :math:`R` = ``boundary_area_per_dist`` and</span>
+<span class="sd">    :math:`d = |P_{\\text{shifted}} - P| = \\omega |P - X_1|`. This</span>
+<span class="sd">    gives every boundary face the same conductance per unit permeability,</span>
+<span class="sd">    :math:`A/d = R`. A large fixed area on faces this close to the cell</span>
+<span class="sd">    makes the boundary connection far too strong: the outflow is quantised</span>
+<span class="sd">    and solute piles up in the helper cells.</span>
+
+<span class="sd">    Helper cells whose ``parent_cell_id`` is not a fracture cell are</span>
+<span class="sd">    skipped. Logs an error and exits if a face point lands on its helper</span>
+<span class="sd">    cell (``d = 0``).</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">BOUNDARY_NAME_TO_NEG_ID</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">&quot;top&quot;</span><span class="p">:</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span>
+        <span class="s2">&quot;bottom&quot;</span><span class="p">:</span> <span class="o">-</span><span class="mi">2</span><span class="p">,</span>
+        <span class="s2">&quot;left_w&quot;</span><span class="p">:</span> <span class="o">-</span><span class="mi">3</span><span class="p">,</span>
+        <span class="s2">&quot;front_n&quot;</span><span class="p">:</span> <span class="o">-</span><span class="mi">4</span><span class="p">,</span>
+        <span class="s2">&quot;right_e&quot;</span><span class="p">:</span> <span class="o">-</span><span class="mi">5</span><span class="p">,</span>
+        <span class="s2">&quot;back_s&quot;</span><span class="p">:</span> <span class="o">-</span><span class="mi">6</span><span class="p">,</span>
+    <span class="p">}</span>
+    <span class="n">cells_df_copy</span> <span class="o">=</span> <span class="n">cells_df</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="n">internal_df</span> <span class="o">=</span> <span class="n">cells_df_copy</span><span class="p">[</span><span class="n">cells_df_copy</span><span class="p">[</span><span class="s2">&quot;row_type&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;internal&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+
+    <span class="n">boundary_df</span> <span class="o">=</span> <span class="n">cells_df_copy</span><span class="p">[</span><span class="n">cells_df_copy</span><span class="p">[</span><span class="s2">&quot;neg_id&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">notna</span><span class="p">()]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="n">boundary_df</span><span class="p">[</span><span class="s2">&quot;neg_id&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">boundary_df</span><span class="p">[</span><span class="s2">&quot;neg_id&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
+    <span class="n">boundary_df</span><span class="p">[</span><span class="s2">&quot;parent_cell_id&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">boundary_df</span><span class="p">[</span><span class="s2">&quot;parent_cell_id&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
+
+    <span class="n">parent_xyz_map</span> <span class="o">=</span> <span class="n">internal_df</span><span class="o">.</span><span class="n">set_index</span><span class="p">(</span><span class="s2">&quot;id&quot;</span><span class="p">)[[</span><span class="s2">&quot;x&quot;</span><span class="p">,</span> <span class="s2">&quot;y&quot;</span><span class="p">,</span> <span class="s2">&quot;z&quot;</span><span class="p">]]</span><span class="o">.</span><span class="n">to_dict</span><span class="p">(</span><span class="s2">&quot;index&quot;</span><span class="p">)</span>
+
+    <span class="c1"># neg_id -&gt; list of (node_i, x, y, z, area)</span>
+    <span class="n">boundary_rows</span> <span class="o">=</span> <span class="p">{</span><span class="n">neg_id</span><span class="p">:</span> <span class="p">[]</span> <span class="k">for</span> <span class="n">neg_id</span> <span class="ow">in</span> <span class="n">BOUNDARY_NAME_TO_NEG_ID</span><span class="o">.</span><span class="n">values</span><span class="p">()}</span>
+
+    <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">boundary_df</span><span class="o">.</span><span class="n">iterrows</span><span class="p">():</span>
+        <span class="n">neg_id</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;neg_id&quot;</span><span class="p">])</span>
+        <span class="n">parent_id</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;parent_cell_id&quot;</span><span class="p">])</span>
+
+        <span class="k">if</span> <span class="n">neg_id</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">boundary_rows</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="k">if</span> <span class="n">parent_id</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">parent_xyz_map</span><span class="p">:</span>
+            <span class="k">continue</span>
+
+        <span class="n">X1</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span>
+            <span class="n">parent_xyz_map</span><span class="p">[</span><span class="n">parent_id</span><span class="p">][</span><span class="s2">&quot;x&quot;</span><span class="p">],</span>
+            <span class="n">parent_xyz_map</span><span class="p">[</span><span class="n">parent_id</span><span class="p">][</span><span class="s2">&quot;y&quot;</span><span class="p">],</span>
+            <span class="n">parent_xyz_map</span><span class="p">[</span><span class="n">parent_id</span><span class="p">][</span><span class="s2">&quot;z&quot;</span><span class="p">],</span>
+        <span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+
+        <span class="n">P</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;x&quot;</span><span class="p">],</span> <span class="n">row</span><span class="p">[</span><span class="s2">&quot;y&quot;</span><span class="p">],</span> <span class="n">row</span><span class="p">[</span><span class="s2">&quot;z&quot;</span><span class="p">]],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="n">P_shifted</span> <span class="o">=</span> <span class="n">X1</span> <span class="o">+</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">+</span> <span class="n">boundary_shift</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">P</span> <span class="o">-</span> <span class="n">X1</span><span class="p">)</span>
+
+        <span class="n">dist</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">P_shifted</span> <span class="o">-</span> <span class="n">P</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">dist</span> <span class="o">==</span> <span class="mf">0.0</span><span class="p">:</span>
+            <span class="n">local_print_log</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">&quot;Error. Boundary face for cell </span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s1">&#39;id&#39;</span><span class="p">])</span><span class="si">}</span><span class="s2"> is at zero distance &quot;</span>
+                <span class="s2">&quot;from the cell, so its area would be zero. Check that boundary_shift &gt; 0 and &quot;</span>
+                <span class="s2">&quot;that the boundary point is not at the fracture center.&quot;</span><span class="p">,</span> <span class="s1">&#39;error&#39;</span><span class="p">)</span>
+
+        <span class="n">boundary_rows</span><span class="p">[</span><span class="n">neg_id</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">((</span>
+            <span class="nb">int</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;id&quot;</span><span class="p">]),</span>
+            <span class="nb">float</span><span class="p">(</span><span class="n">P_shifted</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span>
+            <span class="nb">float</span><span class="p">(</span><span class="n">P_shifted</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span>
+            <span class="nb">float</span><span class="p">(</span><span class="n">P_shifted</span><span class="p">[</span><span class="mi">2</span><span class="p">]),</span>
+            <span class="n">boundary_area_per_dist</span> <span class="o">*</span> <span class="n">dist</span><span class="p">,</span>
+        <span class="p">))</span>
+
+    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">neg_id</span> <span class="ow">in</span> <span class="n">BOUNDARY_NAME_TO_NEG_ID</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">write_ex</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;boundary_</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">.ex&quot;</span><span class="p">,</span> <span class="n">boundary_rows</span><span class="p">[</span><span class="n">neg_id</span><span class="p">])</span>
+    <span class="k">return</span> <span class="n">boundary_rows</span></div>
+
+
+
+<div class="viewcode-block" id="write_boundary_ex">
+<a class="viewcode-back" href="../../../../pydfnGraph.html#pydfnworks.dfnGraph.bigrafv.write_boundary_ex.write_boundary_ex">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">write_boundary_ex</span><span class="p">(</span><span class="n">cells_df</span><span class="p">,</span> <span class="n">boundary_shift</span><span class="o">=</span><span class="mf">0.01</span><span class="p">,</span>
+                      <span class="n">boundary_area_per_dist</span><span class="o">=</span><span class="mf">1e-2</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Write all six boundary ``.ex`` files.</span>
+
+<span class="sd">    Calls :func:`write_boundary_ex_files`.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    cells_df : pandas.DataFrame</span>
+<span class="sd">        Cell table with fracture cells and boundary helper cells. See</span>
+<span class="sd">        :func:`write_boundary_ex_files` for the columns used.</span>
+<span class="sd">    boundary_shift : float, optional</span>
+<span class="sd">        Outward shift of each face point. Default is ``0.01``.</span>
+<span class="sd">    boundary_area_per_dist : float, optional</span>
+<span class="sd">        Face area per unit distance [m]. Default is ``1e-2``.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    dict</span>
+<span class="sd">        ``{neg_id: [(node_i, x, y, z, area), ...]}``, the rows written to</span>
+<span class="sd">        each file.</span>
+
+<span class="sd">    See Also</span>
+<span class="sd">    --------</span>
+<span class="sd">    write_boundary_ex_files : Does the work.</span>
+<span class="sd">    write_ex : Writes one ``.ex`` file.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="n">write_boundary_ex_files</span><span class="p">(</span><span class="n">cells_df</span><span class="p">,</span> <span class="n">boundary_shift</span><span class="o">=</span><span class="n">boundary_shift</span><span class="p">,</span> <span class="n">boundary_area_per_dist</span><span class="o">=</span><span class="n">boundary_area_per_dist</span><span class="p">)</span></div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2015-2026, LANL, LA-UR-17-22216.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

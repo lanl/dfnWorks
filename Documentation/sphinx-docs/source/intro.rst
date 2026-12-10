@@ -17,7 +17,8 @@ simulating transport through the DFN is adopted within dfnTrans to determine
 pathlines and solute transport through the DFN. dfnGraph provides graph
 (pipe-network) representations of the DFN for fast flow and transport
 simulations, including matrix diffusion, and for network analysis such as
-pruning. Networks can also be upscaled to continuum meshes (UDFM and ECPM) or
+pruning. BiGraFV maps the bipartite graph of a DFN onto a PFLOTRAN finite-volume
+mesh with one cell per fracture for fast flow and reactive transport. Networks can also be upscaled to continuum meshes (UDFM and ECPM) or
 meshed together with the surrounding rock matrix (DFM). Applications of the dfnWorks
 suite include nuclear waste repository science, hydraulic fracturing and 
 |CO2| sequestration.
@@ -62,7 +63,14 @@ for modeling subsurface flow and transport. Computers & Geosciences, 84,
 Versions
 -------------------
 
-v2.12.4 - Current
+v2.13.1 - Current
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+- BiGraFV (``DFN.bigrafv()``): writes the bipartite graph of a DFN as a PFLOTRAN explicit unstructured grid (``.uge``), with one cell per fracture and one face per intersection, plus the six boundary ``.ex`` files and ``dfn_properties.h5``, so PFLOTRAN flow and reactive transport run on the graph without meshing. See :ref:`BiGraFV` and Sutton, Hyman and Navarre-Sitchler (`arXiv:2612.02836 <https://arxiv.org/abs/2612.02836>`_). Contributed by Collin R. Sutton and Alexis Navarre-Sitchler (Colorado School of Mines)
+- ``check_graph_uge`` checks a BiGraFV ``.uge`` and its ``.ex`` faces before they are written
+- New example ``examples/bigrafv_TPL`` and regression case ``bigrafv_TPL``
+
+v2.12.4
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 - ``mapdfn_ecpm`` option ``cell_area`` (``"flat"``, ``"normal"``, ``"section"``) weights each fracture's porosity and permeability contribution by its area inside the cell instead of assuming a full cut across the cell face
@@ -236,6 +244,8 @@ External
 - Johannes Krotz  (Oregon State University)
 - Yu Chen 
 - Rosie Leone (Sandia National Laboratories)
+- Collin R. Sutton (Colorado School of Mines)
+- Alexis Navarre-Sitchler (Colorado School of Mines)
 
 
 Copyright Information

@@ -125,3 +125,4 @@ The following are publications that use *dfnWorks*:
 
 #. `J. Krotz, M.R. Sweeney, C.W. Gable, J.D. Hyman, & J.M. Restrepo, (2022). Variable resolution Poisson-disk sampling for meshing discrete fracture networks. Journal of Computational and Applied Mathematics (2022) <https://doi.org/10.1016/j.cam.2022.114094>`_.
 
+#. `C. R. Sutton, J. D. Hyman, and A. Navarre-Sitchler. BiGraFV: A K-Orthogonal Bipartite Graph Reduction for Scalable Fracture Flow and Reactive Transport Simulation. arXiv:2612.02836 (2026) <https://arxiv.org/abs/2612.02836>`_.

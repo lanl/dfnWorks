@@ -17,6 +17,7 @@ DEFAULT_REL_TOL = {
     "udfm": 1e-6,
     "ecpm": 1e-6,
     "stress": 1e-6,
+    "bigrafv": 1e-6,
 }
 ABS_TOL = 1e-300  # only there so two true zeros compare equal
 

@@ -55,6 +55,7 @@ deleted unless `--keep` is given.
 | udfm | `octree_dfn.inp`, `mesh_permeability.h5`, `mesh_porosity.h5` | octree nodes/elements, size and mean of each upscaled field |
 | ecpm | `anisotropic_k.h5`, `porosity.h5`, `tortuosity.h5` | size and mean of each mapdfn ECPM field |
 | stress | `aperture.dat`, `perm.dat`, `stress_aper_by_node.dat` | count, mean, min, max of the stress-adjusted per-fracture and per-node fields |
+| bigrafv | `full_mesh_vol_area.uge`, `boundary_*.ex` | BiGraFV graph mesh: cell and connection counts, total volume, total and minimum connection area; face count and total area of each of the six `.ex` files |
 
 A stage may be written `name:dir` (e.g. `gen:output_prune`) to read that
 stage's files from `<scratch>/<dir>` rather than `output_dir`, for drivers that
@@ -62,7 +63,7 @@ write more than one job directory.
 
 4. `harness/compare.py` checks each metric against `baselines/<case>.json`.
    Integers must match exactly; floats use a relative tolerance per stage
-   (gen 1e-6, pflotran 1e-4, dfntrans 1e-3, graph 1e-6). Override per case with
+   (gen 1e-6, pflotran 1e-4, dfntrans 1e-3, graph and bigrafv 1e-6). Override per case with
    `tolerances = { "pflotran" = 1e-3 }` or a full metric name in the manifest.
 
 ## Baselines
@@ -100,8 +101,8 @@ exist) are derived from the stages; add `requires = [...]` to override.
   DFNTrans chain.
 - **modest**: one case per optional workflow: TDRW transport, stress-based
   apertures, wells, FEHM, PFLOTRAN restart (ade_example), hydraulic-property
-  functions (hy_test), UDFM octree upscaling, graph pruning to a backbone, and
-  Bingham orientations.
+  functions (hy_test), UDFM octree upscaling, graph pruning to a backbone,
+  Bingham orientations, and BiGraFV (bigrafv_TPL).
 - **advanced**: the long ones: mapdfn ECPM on a km-scale network with two
   PFLOTRAN runs, the finite-matrix-diffusion TDRW sweep on a graph, and the
   p32-calibration network at h = 1 m.

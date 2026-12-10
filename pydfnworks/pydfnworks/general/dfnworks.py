@@ -122,7 +122,7 @@ class DFNWORKS():
     import pydfnworks.dfnFlow
     from pydfnworks.dfnFlow.flow import dfn_flow, create_dfn_flow_links, set_flow_solver
     from pydfnworks.dfnFlow.pflotran import lagrit2pflotran, pflotran, parse_pflotran_vtk, parse_pflotran_vtk_python, parse_pflotran_h5, pflotran_cleanup, write_perms_and_correct_volumes_areas, zone2ex, dump_h5_files
-    from pydfnworks.dfnFlow.uge_tools import correct_uge_file 
+    from pydfnworks.dfnFlow.uge_tools import correct_uge_file, check_graph_uge
     from pydfnworks.dfnFlow.fehm import correct_stor_file, fehm
     from pydfnworks.dfnFlow.mass_balance import effective_perm
 
@@ -141,6 +141,14 @@ class DFNWORKS():
     from pydfnworks.dfnGraph.flow.metrics import compute_dQ
     from pydfnworks.dfnGraph.transport.graph_transport import run_graph_transport
 
+    ## BiGraFV
+    from pydfnworks.dfnGraph.bigrafv.graph_uge import make_connection_data_frame, make_cell_data_frame, convert_graph_to_data_frames, add_boundary_nodes_as_cells, add_boundary_nodes_as_conns
+    from pydfnworks.dfnGraph.bigrafv.compute_graph_to_pflotran_geometries import compute_graph_to_pflotran_geometries
+    from pydfnworks.dfnGraph.bigrafv.write_graph_uge import write_graph_uge
+    from pydfnworks.dfnGraph.bigrafv.bigrafv import bigrafv
+    from pydfnworks.dfnGraph.bigrafv.extract_graph_boundaries_from_dfn import extract_graph_boundaries_from_dfn, parse_boundary_ex
+    from pydfnworks.dfnGraph.bigrafv.dump_h5_file_for_graph_perm import dump_h5_file_for_graph_perm
+    from pydfnworks.dfnGraph.bigrafv.write_boundary_ex import write_boundary_ex,write_boundary_ex_files, write_ex
     def __init__(self,
                  jobname=None,
                  ncpu=4,
