@@ -113,3 +113,44 @@ Three timescales describe the effect of a finite matrix block with half-aperture
 * equilibrium retardation: :math:`R = 1 + \phi_m (s/2) / b_f`
 
 See ``examples/tdrw`` and ``examples/finite_matrix_diffusion`` for complete workflows.
+
+
+BiGraFV
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+``DFN.bigrafv()`` implements the Bipartite Graph to Finite-Volume (BiGraFV) algorithm, which maps the bipartite graph of a DFN to a cell-centered, two-point flux finite-volume representation and writes it as PFLOTRAN input files (``.uge``, boundary ``.ex`` files, and ``dfn_properties.h5``) without generating a computational mesh.
+
+Each fracture is mapped to one control volume, whose volume is the fracture surface area times its aperture and whose pressure point is the centroid of the final (truncated) fracture polygon. Each fracture-fracture intersection is mapped to one connection between the two control volumes. The computational face is the projection of the intersection onto the line joining the two pressure points, kept at least ``face_eps`` (:math:`\varepsilon_t`, default 5%) of that distance from either pressure point. The connection area uses an effective connection aperture that preserves the conductance of the path through the intersection, scaled by the ratio of the straight-line distance to the path length (the geometric scaling factor :math:`\gamma_{ij}`), so that PFLOTRAN's two-point flux reproduces the conductance of the graph connection. The network is not meshed, so PFLOTRAN runs on a few thousand control volumes instead of millions of mesh cells. The treatment of the domain boundaries is described in the Notes of :func:`~pydfnworks.dfnGraph.bigrafv.bigrafv.bigrafv`.
+
+The method is described in Sutton, Navarre-Sitchler, and Hyman, `BiGraFV: A K-Orthogonal Bipartite Graph Reduction for Scalable Fracture Flow and Reactive Transport Simulation <https://arxiv.org/abs/2612.02836>`_ (arXiv:2612.02836).
+
+.. code-block:: python
+
+    G = DFN.create_graph("bipartite", inflow="left", outflow="right")
+    DFN.bigrafv(G)
+    DFN.pflotran()
+
+Use PFLOTRAN's default ``PERM_TENSOR_TO_SCALAR_MODEL`` for unstructured grids (``POTENTIAL``), which applies each control volume's isotropic permeability unchanged along every connection. ``LINEAR`` scales it by :math:`|n_x| + |n_y| + |n_z|` (up to :math:`\sqrt{3}`) and must not be used. Flow on the graph is lower than on the fully resolved DFN; ``examples/bigrafv_TPL`` shows how to scale the permeabilities by :math:`\alpha_0 = Q_D / Q_G` (the global hydraulic bias correction) to correct this bias.
+
+BiGraFV Functions
+------------------------
+
+.. automodule:: pydfnworks.dfnGraph.bigrafv.bigrafv
+    :members: bigrafv
+
+.. automodule:: pydfnworks.dfnGraph.bigrafv.extract_graph_boundaries_from_dfn
+    :members: extract_graph_boundaries_from_dfn, parse_boundary_ex
+
+.. automodule:: pydfnworks.dfnGraph.bigrafv.graph_uge
+    :members: convert_graph_to_data_frames, make_cell_data_frame, make_connection_data_frame, add_boundary_nodes_as_cells, add_boundary_nodes_as_conns
+
+.. automodule:: pydfnworks.dfnGraph.bigrafv.compute_graph_to_pflotran_geometries
+    :members: compute_graph_to_pflotran_geometries
+
+.. automodule:: pydfnworks.dfnGraph.bigrafv.write_graph_uge
+    :members: write_graph_uge
+
+.. automodule:: pydfnworks.dfnGraph.bigrafv.write_boundary_ex
+    :members: write_boundary_ex, write_boundary_ex_files, write_ex
+
+.. automodule:: pydfnworks.dfnGraph.bigrafv.dump_h5_file_for_graph_perm
+    :members: dump_h5_file_for_graph_perm

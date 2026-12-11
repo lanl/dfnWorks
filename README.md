@@ -78,6 +78,12 @@ committed baselines:
 
 See `tests/regression/README.md` for tiers, baselines and the HTML report.
 
+Unit tests check individual pydfnworks functions (for example, the ECPM
+upscaling in `test_mapdfn_ecpm.py`) against analytic results. They need only
+NumPy and run in a few seconds:
+
+    $ python3 -m pytest tests/unit
+
 ## Installation Requirements for Native Build
 Tools that you will need to run the dfnWorks work flow are described in 
 this section. VisIt and ParaView, which enable visualization of desired 

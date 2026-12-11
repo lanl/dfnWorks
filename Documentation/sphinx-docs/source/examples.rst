@@ -168,6 +168,13 @@ Location: examples/graph_transport/
 
 Graph-based flow and particle transport on a 400 m x 50 m x 50 m network with ``run_graph_flow`` and ``run_graph_transport`` (see :ref:`dfnWorks-python-chapter-dfnGraph`). The network is not meshed. ``make_btc.py`` computes breakthrough curves from the particle travel times.
 
+Example: bigrafv_TPL
+^^^^^^^^^^^^^^^^^^^^
+
+Location: examples/bigrafv_TPL/
+
+BiGraFV on a truncated power-law network in a 100 m x 50 m x 50 m domain (about 2,100 fractures). ``DFN.bigrafv`` writes the bipartite graph as a PFLOTRAN unstructured grid with one cell per fracture, then PFLOTRAN solves for steady pressure (``pflotran_graph_pressure.in``) and restarts from that solution to run a tracer (``pflotran_graph_tracer.in``). ``effective_perm`` reports the flow rate. Commented sections of ``driver.py`` mesh and run the full DFN and scale the graph permeabilities so its flow rate matches the DFN. See :ref:`BiGraFV`.
+
 Example: tdrw
 ^^^^^^^^^^^^^
 
@@ -195,3 +202,5 @@ Example: mapdfn
 Location: examples/mapdfn/
 
 Maps a 1 km DFN with three stochastic families and four deterministic fractures onto a uniform equivalent continuous porous medium (ECPM) grid with ``mapdfn_ecpm``, then runs PFLOTRAN flow and transport on the continuum grid.
+
+The example uses the default flat-cut mapping, in which every fracture in a tagged cell is treated as a full cut across the cell. Pass ``cell_area="section"`` to ``mapdfn_ecpm`` to weight each fracture by its area inside the cell, which keeps the ECPM fracture pore volume close to the DFN's (see :ref:`mapdfn-cell-area`).

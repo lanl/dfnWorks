@@ -17,7 +17,8 @@ simulating transport through the DFN is adopted within dfnTrans to determine
 pathlines and solute transport through the DFN. dfnGraph provides graph
 (pipe-network) representations of the DFN for fast flow and transport
 simulations, including matrix diffusion, and for network analysis such as
-pruning. Networks can also be upscaled to continuum meshes (UDFM and ECPM) or
+pruning. BiGraFV maps the bipartite graph of a DFN onto a PFLOTRAN finite-volume
+mesh with one cell per fracture for fast flow and reactive transport. Networks can also be upscaled to continuum meshes (UDFM and ECPM) or
 meshed together with the surrounding rock matrix (DFM). Applications of the dfnWorks
 suite include nuclear waste repository science, hydraulic fracturing and 
 |CO2| sequestration.
@@ -62,7 +63,35 @@ for modeling subsurface flow and transport. Computers & Geosciences, 84,
 Versions
 -------------------
 
-v2.12 - Current (v2.12.2)
+v2.13.1 - Current
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+- BiGraFV (``DFN.bigrafv()``): writes the bipartite graph of a DFN as a PFLOTRAN explicit unstructured grid (``.uge``), with one cell per fracture and one face per intersection, plus the six boundary ``.ex`` files and ``dfn_properties.h5``, so PFLOTRAN flow and reactive transport run on the graph without meshing. See :ref:`BiGraFV` and Sutton, Hyman and Navarre-Sitchler (`arXiv:2612.02836 <https://arxiv.org/abs/2612.02836>`_). Contributed by Collin R. Sutton and Alexis Navarre-Sitchler (Colorado School of Mines)
+- ``check_graph_uge`` checks a BiGraFV ``.uge`` and its ``.ex`` faces before they are written
+- New example ``examples/bigrafv_TPL`` and regression case ``bigrafv_TPL``
+
+v2.12.4
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+- ``mapdfn_ecpm`` option ``cell_area`` (``"flat"``, ``"normal"``, ``"section"``) weights each fracture's porosity and permeability contribution by its area inside the cell instead of assuming a full cut across the cell face
+- ECPM anisotropic permeability computed directly as :math:`T(\mathbf{I} - \mathbf{n}\mathbf{n}^{\mathsf{T}})`; fixes the sign of the off-diagonal terms (``lump_diag_terms=True``) and NaN permeability for horizontal fractures
+- ECPM cell tagging no longer drops horizontal fractures
+- ECPM stair-step ``correction_factor`` now uses each fracture's own normal in every cell (previously the last fracture's normal was applied everywhere); results with ``correction_factor=True`` change
+- ``mapdfn_ecpm`` now defaults to ``correction_factor=False``; with the per-fracture fix the stair-step correction raises ECPM flow well above the DFN because the cell tagging already captures the stair-stepped band. Pass ``correction_factor=True`` to restore the previous default
+- Unit tests for the ECPM upscaling (``tests/unit/test_mapdfn_ecpm.py``) and expanded Map-DFN documentation
+
+v2.12.3
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+- PFLOTRAN results are written as XML VTK (``.vtu``) files with a ParaView time series (``.pvd``) that carries the simulation times, in ``pflotran_vtu_outputs/`` (replaces legacy ``.vtk`` output in ``pflotran_vtk_outputs/``)
+- New ``inp2vtu`` and ``parse_pflotran_vtk``; ``inp2vtk_python`` and ``parse_pflotran_vtk_python`` are deprecated aliases
+- ``pyvtk`` is no longer a dependency
+- UGE mesh check treats round-off-level negative volumes and areas as zero instead of rejecting the mesh, and accepts degenerate Voronoi edges with rFram off
+- End-to-end regression suite (``tests/regression``)
+- DFNGen computes user-polygon centers and radii from their vertices
+- Fixes: rectangular Bingham families, log-normal parameter docs, output-report radius curve, ``make`` rebuild of DFNGen; ``pandas`` declared and Python 3.10 required
+
+v2.12.2
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 - dfnGraph reorganized into subpackages (construction, attributes, flow, transport, algorithms, io)
@@ -214,6 +243,9 @@ External
 - Thomas Sherman (University of Notre Dame)
 - Johannes Krotz  (Oregon State University)
 - Yu Chen 
+- Rosie Leone (Sandia National Laboratories)
+- Collin R. Sutton (Colorado School of Mines)
+- Alexis Navarre-Sitchler (Colorado School of Mines)
 
 
 Copyright Information

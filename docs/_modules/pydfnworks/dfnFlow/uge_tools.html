@@ -5,16 +5,16 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>pydfnworks.dfnFlow.uge_tools &mdash; dfnWorks 2.12.2 (Released 16-11-2026) documentation</title>
+  <title>pydfnworks.dfnFlow.uge_tools &mdash; dfnWorks 2.13.1 (Released 9-12-2026) documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=03e43079" />
-      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=e59714d7" />
 
   
       <script src="../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../_static/documentation_options.js?v=430d9000"></script>
-      <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
-      <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../../../_static/documentation_options.js?v=5e06ed3c"></script>
+      <script src="../../../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" /> 
@@ -157,12 +157,19 @@
 <span class="sd">        is always scanned and the policy above is always enforced.</span>
 <span class="sd">    lagrit2pflotran</span>
 <span class="sd">        dfnWorks method. Forwards ``dim`` to :func:`correct_uge_file`.</span>
+<span class="sd">    check_graph_uge</span>
+<span class="sd">        dfnWorks method for BiGraFV. Checks the cell and connection tables of</span>
+<span class="sd">        a graph-based ``.uge`` before it is written. None of the LaGriT</span>
+<span class="sd">        tolerances or corrections above apply: any invalid value is a</span>
+<span class="sd">        construction error, and the run exits.</span>
 <span class="sd">&quot;&quot;&quot;</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">time</span><span class="w"> </span><span class="kn">import</span> <span class="n">time</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">namedtuple</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
 <span class="n">CELL_FMT</span> <span class="o">=</span> <span class="s2">&quot;</span><span class="si">%10d</span><span class="s2">  </span><span class="si">% .12E</span><span class="s2">  </span><span class="si">% .12E</span><span class="s2">  </span><span class="si">% .12E</span><span class="s2">  </span><span class="si">% .12E</span><span class="s2">&quot;</span>          <span class="c1"># id  x y z  volume</span>
 <span class="n">CONN_FMT</span> <span class="o">=</span> <span class="s2">&quot;</span><span class="si">%10d</span><span class="s2"> </span><span class="si">%10d</span><span class="s2">  </span><span class="si">% .12E</span><span class="s2">  </span><span class="si">% .12E</span><span class="s2">  </span><span class="si">% .12E</span><span class="s2">  </span><span class="si">% .12E</span><span class="s2">&quot;</span>     <span class="c1"># id1 id2  fx fy fz  area</span>
@@ -890,6 +897,197 @@
 
     <span class="bp">self</span><span class="o">.</span><span class="n">print_log</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;--&gt; Complete: UGE file -&gt; </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">uge_file</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">time</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">t</span><span class="si">:</span><span class="s2">0.3f</span><span class="si">}</span><span class="s2"> s)&quot;</span><span class="p">)</span></div>
 
+
+
+
+<span class="c1"># Boundary face id -&gt; (name, axis, side). side is +1 for the max face, -1 for the min face.</span>
+<span class="n">_GRAPH_BOUNDARY_FACES</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="o">-</span><span class="mi">1</span><span class="p">:</span> <span class="p">(</span><span class="s2">&quot;top&quot;</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span>
+    <span class="o">-</span><span class="mi">2</span><span class="p">:</span> <span class="p">(</span><span class="s2">&quot;bottom&quot;</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">),</span>
+    <span class="o">-</span><span class="mi">3</span><span class="p">:</span> <span class="p">(</span><span class="s2">&quot;left_w&quot;</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">),</span>
+    <span class="o">-</span><span class="mi">4</span><span class="p">:</span> <span class="p">(</span><span class="s2">&quot;front_n&quot;</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span>
+    <span class="o">-</span><span class="mi">5</span><span class="p">:</span> <span class="p">(</span><span class="s2">&quot;right_e&quot;</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span>
+    <span class="o">-</span><span class="mi">6</span><span class="p">:</span> <span class="p">(</span><span class="s2">&quot;back_s&quot;</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">),</span>
+<span class="p">}</span>
+
+
+<div class="viewcode-block" id="check_graph_uge">
+<a class="viewcode-back" href="../../../pydfnFlow.html#pydfnworks.dfnFlow.uge_tools.check_graph_uge">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">check_graph_uge</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cells_df</span><span class="p">,</span> <span class="n">conns_df</span><span class="p">,</span> <span class="n">boundary_rows</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                    <span class="n">geometry_tol</span><span class="o">=</span><span class="mf">1e-6</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Check a BiGraFV ``.uge`` before it is written, and exit with an error if</span>
+<span class="sd">    anything is invalid.</span>
+
+<span class="sd">    BiGraFV builds the ``.uge`` directly from the bipartite graph, so none of</span>
+<span class="sd">    the LaGriT round-off tolerances or corrections in this module apply: any</span>
+<span class="sd">    invalid value is a construction error. Nothing is corrected.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    self : object</span>
+<span class="sd">        DFN Class. ``self.domain`` (domain size, centered at the origin) is</span>
+<span class="sd">        used for the domain checks.</span>
+<span class="sd">    cells_df : pandas.DataFrame</span>
+<span class="sd">        Cell table with columns ``id``, ``x``, ``y``, ``z`` and ``volume``.</span>
+<span class="sd">        If present, ``row_type``, ``parent_cell_id`` and ``neg_id`` are used</span>
+<span class="sd">        to name boundary helper cells in error messages.</span>
+<span class="sd">    conns_df : pandas.DataFrame</span>
+<span class="sd">        Connection table with columns ``i``, ``j``, ``xp``, ``yp``, ``zp``</span>
+<span class="sd">        and ``ahat``, from :func:`compute_graph_to_pflotran_geometries`.</span>
+<span class="sd">    boundary_rows : dict or None, optional</span>
+<span class="sd">        Boundary ``.ex`` faces as returned by :func:`write_boundary_ex`:</span>
+<span class="sd">        ``{neg_id: [(cell_id, x, y, z, area), ...]}``. If ``None``, the</span>
+<span class="sd">        ``.ex`` checks are skipped. Default is ``None``.</span>
+<span class="sd">    geometry_tol : float, optional</span>
+<span class="sd">        Smallest allowed distance [m] between the two cell centers of a</span>
+<span class="sd">        connection. Default is ``1e-6``.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    None</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    Checks on the ``.uge``:</span>
+
+<span class="sd">    - Cell ids are unique and numbered 1 to N in order.</span>
+<span class="sd">    - Cell volumes and connection areas (``ahat``) are finite and &gt; 0.</span>
+<span class="sd">    - Every connection refers to existing cells, connects two different</span>
+<span class="sd">      cells, and appears only once.</span>
+<span class="sd">    - The two cell centers of each connection are at least ``geometry_tol``</span>
+<span class="sd">      apart.</span>
+<span class="sd">    - Each face point lies on the segment between its two cell centers and</span>
+<span class="sd">      strictly between them.</span>
+<span class="sd">    - Every cell center and face point is inside the domain (faces</span>
+<span class="sd">      included).</span>
+
+<span class="sd">    Checks on the ``.ex`` faces (when ``boundary_rows`` is given):</span>
+
+<span class="sd">    - Each face refers to an existing cell and has a finite area &gt; 0.</span>
+<span class="sd">    - Each face point is strictly outside the domain face it belongs to.</span>
+
+<span class="sd">    If ``self.domain`` is not set (all zeros), the domain checks are skipped</span>
+<span class="sd">    with a warning. If any check fails, one error is logged that gives the</span>
+<span class="sd">    number of failures per check and the first few, then the run exits.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">max_listed</span> <span class="o">=</span> <span class="mi">5</span>
+    <span class="n">failures</span> <span class="o">=</span> <span class="p">[]</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">describe</span><span class="p">(</span><span class="n">cell_id</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">cell_id</span> <span class="ow">in</span> <span class="n">boundary_parent</span><span class="p">:</span>
+            <span class="n">parent</span><span class="p">,</span> <span class="n">neg_id</span> <span class="o">=</span> <span class="n">boundary_parent</span><span class="p">[</span><span class="n">cell_id</span><span class="p">]</span>
+            <span class="n">face</span> <span class="o">=</span> <span class="n">_GRAPH_BOUNDARY_FACES</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">neg_id</span><span class="p">,</span> <span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">neg_id</span><span class="p">),</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">))[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="k">return</span> <span class="sa">f</span><span class="s2">&quot;boundary cell </span><span class="si">{</span><span class="n">cell_id</span><span class="si">}</span><span class="s2"> (fracture </span><span class="si">{</span><span class="n">parent</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">face</span><span class="si">}</span><span class="s2">)&quot;</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">&quot;fracture </span><span class="si">{</span><span class="n">cell_id</span><span class="si">}</span><span class="s2">&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">report</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">items</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">items</span><span class="p">:</span>
+            <span class="n">shown</span> <span class="o">=</span> <span class="s2">&quot;; &quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">items</span><span class="p">[:</span><span class="n">max_listed</span><span class="p">])</span>
+            <span class="n">more</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;; ... </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">items</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">max_listed</span><span class="si">}</span><span class="s2"> more&quot;</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">items</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">max_listed</span> <span class="k">else</span> <span class="s2">&quot;&quot;</span>
+            <span class="n">failures</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">items</span><span class="p">)</span><span class="si">}</span><span class="s2"> -&gt; </span><span class="si">{</span><span class="n">shown</span><span class="si">}{</span><span class="n">more</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+    <span class="c1"># boundary helper cells -&gt; (parent fracture, boundary face id)</span>
+    <span class="n">boundary_parent</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">if</span> <span class="p">{</span><span class="s2">&quot;row_type&quot;</span><span class="p">,</span> <span class="s2">&quot;parent_cell_id&quot;</span><span class="p">,</span> <span class="s2">&quot;neg_id&quot;</span><span class="p">}</span><span class="o">.</span><span class="n">issubset</span><span class="p">(</span><span class="n">cells_df</span><span class="o">.</span><span class="n">columns</span><span class="p">):</span>
+        <span class="n">b</span> <span class="o">=</span> <span class="n">cells_df</span><span class="p">[</span><span class="n">cells_df</span><span class="p">[</span><span class="s2">&quot;row_type&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;boundary&quot;</span><span class="p">]</span>
+        <span class="n">boundary_parent</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="nb">int</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">id</span><span class="p">):</span> <span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">parent_cell_id</span><span class="p">),</span> <span class="nb">int</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">neg_id</span><span class="p">))</span>
+            <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">b</span><span class="o">.</span><span class="n">itertuples</span><span class="p">()</span>
+        <span class="p">}</span>
+
+    <span class="c1"># cells</span>
+    <span class="n">ids</span> <span class="o">=</span> <span class="n">cells_df</span><span class="p">[</span><span class="s2">&quot;id&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()</span>
+    <span class="n">xyz</span> <span class="o">=</span> <span class="n">cells_df</span><span class="p">[[</span><span class="s2">&quot;x&quot;</span><span class="p">,</span> <span class="s2">&quot;y&quot;</span><span class="p">,</span> <span class="s2">&quot;z&quot;</span><span class="p">]]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">volume</span> <span class="o">=</span> <span class="n">cells_df</span><span class="p">[</span><span class="s2">&quot;volume&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">array_equal</span><span class="p">(</span><span class="n">ids</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">ids</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)):</span>
+        <span class="n">report</span><span class="p">(</span><span class="s2">&quot;cell ids not numbered 1 to N in order&quot;</span><span class="p">,</span> <span class="p">[</span><span class="sa">f</span><span class="s2">&quot;first id </span><span class="si">{</span><span class="n">ids</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">, last id </span><span class="si">{</span><span class="n">ids</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">, count </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">ids</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">])</span>
+    <span class="n">bad</span> <span class="o">=</span> <span class="o">~</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">volume</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">volume</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">))</span>
+    <span class="n">report</span><span class="p">(</span><span class="s2">&quot;cell volume not finite and &gt; 0&quot;</span><span class="p">,</span>
+           <span class="p">[</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">describe</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">i</span><span class="p">))</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">v</span><span class="si">:</span><span class="s2">.3g</span><span class="si">}</span><span class="s2">&quot;</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">ids</span><span class="p">[</span><span class="n">bad</span><span class="p">],</span> <span class="n">volume</span><span class="p">[</span><span class="n">bad</span><span class="p">])])</span>
+    <span class="n">center</span> <span class="o">=</span> <span class="p">{</span><span class="nb">int</span><span class="p">(</span><span class="n">i</span><span class="p">):</span> <span class="n">p</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">ids</span><span class="p">,</span> <span class="n">xyz</span><span class="p">)}</span>
+
+    <span class="c1"># connections</span>
+    <span class="n">ci</span> <span class="o">=</span> <span class="n">conns_df</span><span class="p">[</span><span class="s2">&quot;i&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
+    <span class="n">cj</span> <span class="o">=</span> <span class="n">conns_df</span><span class="p">[</span><span class="s2">&quot;j&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
+    <span class="n">face</span> <span class="o">=</span> <span class="n">conns_df</span><span class="p">[[</span><span class="s2">&quot;xp&quot;</span><span class="p">,</span> <span class="s2">&quot;yp&quot;</span><span class="p">,</span> <span class="s2">&quot;zp&quot;</span><span class="p">]]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">ahat</span> <span class="o">=</span> <span class="n">conns_df</span><span class="p">[</span><span class="s2">&quot;ahat&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">bad</span> <span class="o">=</span> <span class="o">~</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">ahat</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">ahat</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">))</span>
+    <span class="n">report</span><span class="p">(</span><span class="s2">&quot;connection area not finite and &gt; 0&quot;</span><span class="p">,</span>
+           <span class="p">[</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">describe</span><span class="p">(</span><span class="n">i</span><span class="p">)</span><span class="si">}</span><span class="s2"> - </span><span class="si">{</span><span class="n">describe</span><span class="p">(</span><span class="n">j</span><span class="p">)</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">a</span><span class="si">:</span><span class="s2">.3g</span><span class="si">}</span><span class="s2">&quot;</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">,</span> <span class="n">a</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">ci</span><span class="p">[</span><span class="n">bad</span><span class="p">],</span> <span class="n">cj</span><span class="p">[</span><span class="n">bad</span><span class="p">],</span> <span class="n">ahat</span><span class="p">[</span><span class="n">bad</span><span class="p">])])</span>
+
+    <span class="n">missing</span><span class="p">,</span> <span class="n">self_conn</span><span class="p">,</span> <span class="n">duplicate</span><span class="p">,</span> <span class="n">coincident</span><span class="p">,</span> <span class="n">not_between</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">[]</span>
+    <span class="n">seen</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">ci</span><span class="p">,</span> <span class="n">cj</span><span class="p">)):</span>
+        <span class="k">if</span> <span class="n">i</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">center</span> <span class="ow">or</span> <span class="n">j</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">center</span><span class="p">:</span>
+            <span class="n">missing</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2"> - </span><span class="si">{</span><span class="n">j</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="k">continue</span>
+        <span class="k">if</span> <span class="n">i</span> <span class="o">==</span> <span class="n">j</span><span class="p">:</span>
+            <span class="n">self_conn</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">describe</span><span class="p">(</span><span class="n">i</span><span class="p">))</span>
+            <span class="k">continue</span>
+        <span class="n">pair</span> <span class="o">=</span> <span class="p">(</span><span class="nb">min</span><span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">),</span> <span class="nb">max</span><span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">pair</span> <span class="ow">in</span> <span class="n">seen</span><span class="p">:</span>
+            <span class="n">duplicate</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">describe</span><span class="p">(</span><span class="n">i</span><span class="p">)</span><span class="si">}</span><span class="s2"> - </span><span class="si">{</span><span class="n">describe</span><span class="p">(</span><span class="n">j</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="n">seen</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">pair</span><span class="p">)</span>
+        <span class="n">v</span> <span class="o">=</span> <span class="n">center</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="o">-</span> <span class="n">center</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
+        <span class="n">L</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">v</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">L</span> <span class="o">&lt;</span> <span class="n">geometry_tol</span><span class="p">:</span>
+            <span class="n">coincident</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">describe</span><span class="p">(</span><span class="n">i</span><span class="p">)</span><span class="si">}</span><span class="s2"> - </span><span class="si">{</span><span class="n">describe</span><span class="p">(</span><span class="n">j</span><span class="p">)</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">L</span><span class="si">:</span><span class="s2">.3g</span><span class="si">}</span><span class="s2"> m apart&quot;</span><span class="p">)</span>
+            <span class="k">continue</span>
+        <span class="n">t</span> <span class="o">=</span> <span class="nb">float</span><span class="p">((</span><span class="n">face</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">-</span> <span class="n">center</span><span class="p">[</span><span class="n">i</span><span class="p">])</span> <span class="o">@</span> <span class="n">v</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">L</span> <span class="o">*</span> <span class="n">L</span><span class="p">)</span>
+        <span class="n">off</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">face</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">-</span> <span class="p">(</span><span class="n">center</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+</span> <span class="n">t</span> <span class="o">*</span> <span class="n">v</span><span class="p">)))</span> <span class="o">/</span> <span class="n">L</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="mf">0.0</span> <span class="o">&lt;</span> <span class="n">t</span> <span class="o">&lt;</span> <span class="mf">1.0</span><span class="p">)</span> <span class="ow">or</span> <span class="n">off</span> <span class="o">&gt;</span> <span class="mf">1e-9</span><span class="p">:</span>
+            <span class="n">not_between</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">describe</span><span class="p">(</span><span class="n">i</span><span class="p">)</span><span class="si">}</span><span class="s2"> - </span><span class="si">{</span><span class="n">describe</span><span class="p">(</span><span class="n">j</span><span class="p">)</span><span class="si">}</span><span class="s2">: t = </span><span class="si">{</span><span class="n">t</span><span class="si">:</span><span class="s2">.3g</span><span class="si">}</span><span class="s2">, offset = </span><span class="si">{</span><span class="n">off</span><span class="si">:</span><span class="s2">.3g</span><span class="si">}</span><span class="s2"> L&quot;</span><span class="p">)</span>
+    <span class="n">report</span><span class="p">(</span><span class="s2">&quot;connection to a cell id that does not exist&quot;</span><span class="p">,</span> <span class="n">missing</span><span class="p">)</span>
+    <span class="n">report</span><span class="p">(</span><span class="s2">&quot;connection from a cell to itself&quot;</span><span class="p">,</span> <span class="n">self_conn</span><span class="p">)</span>
+    <span class="n">report</span><span class="p">(</span><span class="s2">&quot;duplicate connection&quot;</span><span class="p">,</span> <span class="n">duplicate</span><span class="p">)</span>
+    <span class="n">report</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;cell centers closer than </span><span class="si">{</span><span class="n">geometry_tol</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2"> m&quot;</span><span class="p">,</span> <span class="n">coincident</span><span class="p">)</span>
+    <span class="n">report</span><span class="p">(</span><span class="s2">&quot;face point not strictly between the cell centers&quot;</span><span class="p">,</span> <span class="n">not_between</span><span class="p">)</span>
+
+    <span class="c1"># domain</span>
+    <span class="n">size</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="bp">self</span><span class="o">.</span><span class="n">domain</span><span class="p">[</span><span class="s1">&#39;x&#39;</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">domain</span><span class="p">[</span><span class="s1">&#39;y&#39;</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">domain</span><span class="p">[</span><span class="s1">&#39;z&#39;</span><span class="p">]],</span> <span class="nb">float</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">size</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">):</span>
+        <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span> <span class="o">=</span> <span class="o">-</span><span class="mf">0.5</span> <span class="o">*</span> <span class="n">size</span><span class="p">,</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">size</span>
+        <span class="n">tol</span> <span class="o">=</span> <span class="mf">1e-9</span> <span class="o">*</span> <span class="n">size</span><span class="o">.</span><span class="n">max</span><span class="p">()</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">outside</span><span class="p">(</span><span class="n">p</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">((</span><span class="n">p</span> <span class="o">&lt;</span> <span class="n">lo</span> <span class="o">-</span> <span class="n">tol</span><span class="p">)</span> <span class="o">|</span> <span class="p">(</span><span class="n">p</span> <span class="o">&gt;</span> <span class="n">hi</span> <span class="o">+</span> <span class="n">tol</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+
+        <span class="n">out</span> <span class="o">=</span> <span class="n">outside</span><span class="p">(</span><span class="n">xyz</span><span class="p">)</span>
+        <span class="n">report</span><span class="p">(</span><span class="s2">&quot;cell center outside the domain&quot;</span><span class="p">,</span>
+               <span class="p">[</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">describe</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">i</span><span class="p">))</span><span class="si">}</span><span class="s2"> at (</span><span class="si">{</span><span class="n">p</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">.6g</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">p</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">.6g</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">p</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="si">:</span><span class="s2">.6g</span><span class="si">}</span><span class="s2">)&quot;</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">ids</span><span class="p">[</span><span class="n">out</span><span class="p">],</span> <span class="n">xyz</span><span class="p">[</span><span class="n">out</span><span class="p">])])</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="n">outside</span><span class="p">(</span><span class="n">face</span><span class="p">)</span>
+        <span class="n">report</span><span class="p">(</span><span class="s2">&quot;connection face point outside the domain&quot;</span><span class="p">,</span>
+               <span class="p">[</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">describe</span><span class="p">(</span><span class="n">i</span><span class="p">)</span><span class="si">}</span><span class="s2"> - </span><span class="si">{</span><span class="n">describe</span><span class="p">(</span><span class="n">j</span><span class="p">)</span><span class="si">}</span><span class="s2"> at (</span><span class="si">{</span><span class="n">p</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">.6g</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">p</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">.6g</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">p</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="si">:</span><span class="s2">.6g</span><span class="si">}</span><span class="s2">)&quot;</span>
+                <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">ci</span><span class="p">[</span><span class="n">out</span><span class="p">],</span> <span class="n">cj</span><span class="p">[</span><span class="n">out</span><span class="p">],</span> <span class="n">face</span><span class="p">[</span><span class="n">out</span><span class="p">])])</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">print_log</span><span class="p">(</span><span class="s2">&quot;--&gt; Warning: domain size not set, skipping the domain checks of the graph .uge&quot;</span><span class="p">,</span> <span class="s1">&#39;warning&#39;</span><span class="p">)</span>
+        <span class="n">lo</span> <span class="o">=</span> <span class="n">hi</span> <span class="o">=</span> <span class="kc">None</span>
+
+    <span class="c1"># .ex faces</span>
+    <span class="k">if</span> <span class="n">boundary_rows</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">ex_missing</span><span class="p">,</span> <span class="n">ex_area</span><span class="p">,</span> <span class="n">ex_inside</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">neg_id</span><span class="p">,</span> <span class="n">rows</span> <span class="ow">in</span> <span class="n">boundary_rows</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">name</span><span class="p">,</span> <span class="n">axis</span><span class="p">,</span> <span class="n">side</span> <span class="o">=</span> <span class="n">_GRAPH_BOUNDARY_FACES</span><span class="p">[</span><span class="n">neg_id</span><span class="p">]</span>
+            <span class="k">for</span> <span class="n">cell_id</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">area</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">:</span>
+                <span class="n">cell_id</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">cell_id</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">cell_id</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">center</span><span class="p">:</span>
+                    <span class="n">ex_missing</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;boundary_</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">.ex: cell </span><span class="si">{</span><span class="n">cell_id</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">area</span><span class="p">)</span> <span class="ow">and</span> <span class="n">area</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">):</span>
+                    <span class="n">ex_area</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;boundary_</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">.ex: </span><span class="si">{</span><span class="n">describe</span><span class="p">(</span><span class="n">cell_id</span><span class="p">)</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">area</span><span class="si">:</span><span class="s2">.3g</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">lo</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="n">plane</span> <span class="o">=</span> <span class="n">hi</span><span class="p">[</span><span class="n">axis</span><span class="p">]</span> <span class="k">if</span> <span class="n">side</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="n">lo</span><span class="p">[</span><span class="n">axis</span><span class="p">]</span>
+                    <span class="n">coord</span> <span class="o">=</span> <span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">)[</span><span class="n">axis</span><span class="p">]</span>
+                    <span class="k">if</span> <span class="ow">not</span> <span class="n">side</span> <span class="o">*</span> <span class="p">(</span><span class="n">coord</span> <span class="o">-</span> <span class="n">plane</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+                        <span class="n">ex_inside</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;boundary_</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">.ex: </span><span class="si">{</span><span class="n">describe</span><span class="p">(</span><span class="n">cell_id</span><span class="p">)</span><span class="si">}</span><span class="s2"> at &quot;</span>
+                                         <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="s1">&#39;xyz&#39;</span><span class="p">[</span><span class="n">axis</span><span class="p">]</span><span class="si">}</span><span class="s2"> = </span><span class="si">{</span><span class="n">coord</span><span class="si">:</span><span class="s2">.6g</span><span class="si">}</span><span class="s2"> (face at </span><span class="si">{</span><span class="n">plane</span><span class="si">:</span><span class="s2">.6g</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">)</span>
+        <span class="n">report</span><span class="p">(</span><span class="s2">&quot;.ex face for a cell id that does not exist&quot;</span><span class="p">,</span> <span class="n">ex_missing</span><span class="p">)</span>
+        <span class="n">report</span><span class="p">(</span><span class="s2">&quot;.ex face area not finite and &gt; 0&quot;</span><span class="p">,</span> <span class="n">ex_area</span><span class="p">)</span>
+        <span class="n">report</span><span class="p">(</span><span class="s2">&quot;.ex face point not outside the domain&quot;</span><span class="p">,</span> <span class="n">ex_inside</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">failures</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">print_log</span><span class="p">(</span><span class="s2">&quot;Error. The BiGraFV .uge failed these checks:</span><span class="se">\n</span><span class="s2">&quot;</span> <span class="o">+</span> <span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">failures</span><span class="p">),</span> <span class="s1">&#39;error&#39;</span><span class="p">)</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">print_log</span><span class="p">(</span><span class="s2">&quot;--&gt; Graph .uge checks passed&quot;</span><span class="p">)</span></div>
 
 </pre></div>
 
