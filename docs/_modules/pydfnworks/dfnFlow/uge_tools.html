@@ -7,14 +7,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>pydfnworks.dfnFlow.uge_tools &mdash; dfnWorks 2.13.1 (Released 9-12-2026) documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=03e43079" />
-      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
 
   
       <script src="../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
       <script src="../../../_static/documentation_options.js?v=5e06ed3c"></script>
-      <script src="../../../_static/doctools.js?v=9bcbadda"></script>
-      <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" /> 
@@ -158,10 +158,10 @@
 <span class="sd">    lagrit2pflotran</span>
 <span class="sd">        dfnWorks method. Forwards ``dim`` to :func:`correct_uge_file`.</span>
 <span class="sd">    check_graph_uge</span>
-<span class="sd">        dfnWorks method for BiGraFV. Checks the cell and connection tables of</span>
-<span class="sd">        a graph-based ``.uge`` before it is written. None of the LaGriT</span>
-<span class="sd">        tolerances or corrections above apply: any invalid value is a</span>
-<span class="sd">        construction error, and the run exits.</span>
+<span class="sd">        dfnWorks method for BiGraFV. Verifies the control-volume and</span>
+<span class="sd">        connection tables of a graph-based ``.uge`` before it is written. The</span>
+<span class="sd">        LaGriT tolerances and corrections above do not apply: any invalid</span>
+<span class="sd">        value is a construction error, and the run terminates.</span>
 <span class="sd">&quot;&quot;&quot;</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
@@ -916,12 +916,17 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">check_graph_uge</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cells_df</span><span class="p">,</span> <span class="n">conns_df</span><span class="p">,</span> <span class="n">boundary_rows</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
                     <span class="n">geometry_tol</span><span class="o">=</span><span class="mf">1e-6</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    Check a BiGraFV ``.uge`` before it is written, and exit with an error if</span>
-<span class="sd">    anything is invalid.</span>
+<span class="sd">    Verify a BiGraFV ``.uge`` before it is written, and terminate the run</span>
+<span class="sd">    with an error if any value is invalid.</span>
 
-<span class="sd">    BiGraFV builds the ``.uge`` directly from the bipartite graph, so none of</span>
-<span class="sd">    the LaGriT round-off tolerances or corrections in this module apply: any</span>
-<span class="sd">    invalid value is a construction error. Nothing is corrected.</span>
+<span class="sd">    BiGraFV constructs the ``.uge`` directly from the bipartite graph, so the</span>
+<span class="sd">    LaGriT round-off tolerances and corrections in this module do not apply.</span>
+<span class="sd">    Any invalid value is a construction error, and no value is corrected.</span>
+<span class="sd">    The checks follow the conditions of a valid TPFA mesh: each control</span>
+<span class="sd">    volume has a pressure point and a positive volume, each connection</span>
+<span class="sd">    joins exactly two distinct control volumes, the computational face lies</span>
+<span class="sd">    strictly between the two pressure points, and the connection area is</span>
+<span class="sd">    positive.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -929,18 +934,19 @@
 <span class="sd">        DFN Class. ``self.domain`` (domain size, centered at the origin) is</span>
 <span class="sd">        used for the domain checks.</span>
 <span class="sd">    cells_df : pandas.DataFrame</span>
-<span class="sd">        Cell table with columns ``id``, ``x``, ``y``, ``z`` and ``volume``.</span>
-<span class="sd">        If present, ``row_type``, ``parent_cell_id`` and ``neg_id`` are used</span>
-<span class="sd">        to name boundary helper cells in error messages.</span>
+<span class="sd">        Control-volume table with columns ``id``, ``x``, ``y``, ``z``, and</span>
+<span class="sd">        ``volume``. If present, ``row_type``, ``parent_cell_id``, and</span>
+<span class="sd">        ``neg_id`` are used to identify boundary helper cells in the error</span>
+<span class="sd">        messages.</span>
 <span class="sd">    conns_df : pandas.DataFrame</span>
-<span class="sd">        Connection table with columns ``i``, ``j``, ``xp``, ``yp``, ``zp``</span>
+<span class="sd">        Connection table with columns ``i``, ``j``, ``xp``, ``yp``, ``zp``,</span>
 <span class="sd">        and ``ahat``, from :func:`compute_graph_to_pflotran_geometries`.</span>
 <span class="sd">    boundary_rows : dict or None, optional</span>
-<span class="sd">        Boundary ``.ex`` faces as returned by :func:`write_boundary_ex`:</span>
+<span class="sd">        Boundary faces as returned by :func:`write_boundary_ex`,</span>
 <span class="sd">        ``{neg_id: [(cell_id, x, y, z, area), ...]}``. If ``None``, the</span>
-<span class="sd">        ``.ex`` checks are skipped. Default is ``None``.</span>
+<span class="sd">        boundary face checks are skipped. Default is ``None``.</span>
 <span class="sd">    geometry_tol : float, optional</span>
-<span class="sd">        Smallest allowed distance [m] between the two cell centers of a</span>
+<span class="sd">        Minimum distance [m] between the two pressure points of a</span>
 <span class="sd">        connection. Default is ``1e-6``.</span>
 
 <span class="sd">    Returns</span>
@@ -951,25 +957,29 @@
 <span class="sd">    -----</span>
 <span class="sd">    Checks on the ``.uge``:</span>
 
-<span class="sd">    - Cell ids are unique and numbered 1 to N in order.</span>
-<span class="sd">    - Cell volumes and connection areas (``ahat``) are finite and &gt; 0.</span>
-<span class="sd">    - Every connection refers to existing cells, connects two different</span>
-<span class="sd">      cells, and appears only once.</span>
-<span class="sd">    - The two cell centers of each connection are at least ``geometry_tol``</span>
-<span class="sd">      apart.</span>
-<span class="sd">    - Each face point lies on the segment between its two cell centers and</span>
-<span class="sd">      strictly between them.</span>
-<span class="sd">    - Every cell center and face point is inside the domain (faces</span>
-<span class="sd">      included).</span>
+<span class="sd">    - Control-volume ids are unique and numbered 1 to N in order.</span>
+<span class="sd">    - Control-volume sizes and connection areas (``ahat``) are finite and</span>
+<span class="sd">      positive.</span>
+<span class="sd">    - Each connection refers to existing control volumes, joins two</span>
+<span class="sd">      different control volumes, and appears only once.</span>
+<span class="sd">    - The two pressure points of each connection are at least</span>
+<span class="sd">      ``geometry_tol`` apart.</span>
+<span class="sd">    - Each computational face lies on the line joining its two pressure</span>
+<span class="sd">      points and strictly between them.</span>
+<span class="sd">    - Every pressure point and computational face lies inside the domain,</span>
+<span class="sd">      including its faces.</span>
 
-<span class="sd">    Checks on the ``.ex`` faces (when ``boundary_rows`` is given):</span>
+<span class="sd">    Checks on the boundary faces (if ``boundary_rows`` is given):</span>
 
-<span class="sd">    - Each face refers to an existing cell and has a finite area &gt; 0.</span>
-<span class="sd">    - Each face point is strictly outside the domain face it belongs to.</span>
+<span class="sd">    - Each boundary face refers to an existing control volume and has a</span>
+<span class="sd">      finite, positive area.</span>
+<span class="sd">    - Each boundary face lies strictly outside the domain face to which it</span>
+<span class="sd">      belongs.</span>
 
 <span class="sd">    If ``self.domain`` is not set (all zeros), the domain checks are skipped</span>
-<span class="sd">    with a warning. If any check fails, one error is logged that gives the</span>
-<span class="sd">    number of failures per check and the first few, then the run exits.</span>
+<span class="sd">    with a warning. If any check fails, a single error reports the number of</span>
+<span class="sd">    failures for each check and the first few cases, and the run</span>
+<span class="sd">    terminates.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">max_listed</span> <span class="o">=</span> <span class="mi">5</span>
     <span class="n">failures</span> <span class="o">=</span> <span class="p">[]</span>
@@ -1001,9 +1011,9 @@
     <span class="n">xyz</span> <span class="o">=</span> <span class="n">cells_df</span><span class="p">[[</span><span class="s2">&quot;x&quot;</span><span class="p">,</span> <span class="s2">&quot;y&quot;</span><span class="p">,</span> <span class="s2">&quot;z&quot;</span><span class="p">]]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
     <span class="n">volume</span> <span class="o">=</span> <span class="n">cells_df</span><span class="p">[</span><span class="s2">&quot;volume&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">array_equal</span><span class="p">(</span><span class="n">ids</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">ids</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)):</span>
-        <span class="n">report</span><span class="p">(</span><span class="s2">&quot;cell ids not numbered 1 to N in order&quot;</span><span class="p">,</span> <span class="p">[</span><span class="sa">f</span><span class="s2">&quot;first id </span><span class="si">{</span><span class="n">ids</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">, last id </span><span class="si">{</span><span class="n">ids</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">, count </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">ids</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">])</span>
+        <span class="n">report</span><span class="p">(</span><span class="s2">&quot;control-volume ids not numbered 1 to N in order&quot;</span><span class="p">,</span> <span class="p">[</span><span class="sa">f</span><span class="s2">&quot;first id </span><span class="si">{</span><span class="n">ids</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">, last id </span><span class="si">{</span><span class="n">ids</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">, count </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">ids</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">])</span>
     <span class="n">bad</span> <span class="o">=</span> <span class="o">~</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">volume</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">volume</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">))</span>
-    <span class="n">report</span><span class="p">(</span><span class="s2">&quot;cell volume not finite and &gt; 0&quot;</span><span class="p">,</span>
+    <span class="n">report</span><span class="p">(</span><span class="s2">&quot;control-volume size not finite and positive&quot;</span><span class="p">,</span>
            <span class="p">[</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">describe</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">i</span><span class="p">))</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">v</span><span class="si">:</span><span class="s2">.3g</span><span class="si">}</span><span class="s2">&quot;</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">ids</span><span class="p">[</span><span class="n">bad</span><span class="p">],</span> <span class="n">volume</span><span class="p">[</span><span class="n">bad</span><span class="p">])])</span>
     <span class="n">center</span> <span class="o">=</span> <span class="p">{</span><span class="nb">int</span><span class="p">(</span><span class="n">i</span><span class="p">):</span> <span class="n">p</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">ids</span><span class="p">,</span> <span class="n">xyz</span><span class="p">)}</span>
 
@@ -1013,7 +1023,7 @@
     <span class="n">face</span> <span class="o">=</span> <span class="n">conns_df</span><span class="p">[[</span><span class="s2">&quot;xp&quot;</span><span class="p">,</span> <span class="s2">&quot;yp&quot;</span><span class="p">,</span> <span class="s2">&quot;zp&quot;</span><span class="p">]]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
     <span class="n">ahat</span> <span class="o">=</span> <span class="n">conns_df</span><span class="p">[</span><span class="s2">&quot;ahat&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
     <span class="n">bad</span> <span class="o">=</span> <span class="o">~</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">ahat</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">ahat</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">))</span>
-    <span class="n">report</span><span class="p">(</span><span class="s2">&quot;connection area not finite and &gt; 0&quot;</span><span class="p">,</span>
+    <span class="n">report</span><span class="p">(</span><span class="s2">&quot;connection area not finite and positive&quot;</span><span class="p">,</span>
            <span class="p">[</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">describe</span><span class="p">(</span><span class="n">i</span><span class="p">)</span><span class="si">}</span><span class="s2"> - </span><span class="si">{</span><span class="n">describe</span><span class="p">(</span><span class="n">j</span><span class="p">)</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">a</span><span class="si">:</span><span class="s2">.3g</span><span class="si">}</span><span class="s2">&quot;</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">,</span> <span class="n">a</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">ci</span><span class="p">[</span><span class="n">bad</span><span class="p">],</span> <span class="n">cj</span><span class="p">[</span><span class="n">bad</span><span class="p">],</span> <span class="n">ahat</span><span class="p">[</span><span class="n">bad</span><span class="p">])])</span>
 
     <span class="n">missing</span><span class="p">,</span> <span class="n">self_conn</span><span class="p">,</span> <span class="n">duplicate</span><span class="p">,</span> <span class="n">coincident</span><span class="p">,</span> <span class="n">not_between</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">[]</span>
@@ -1038,11 +1048,11 @@
         <span class="n">off</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">face</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">-</span> <span class="p">(</span><span class="n">center</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+</span> <span class="n">t</span> <span class="o">*</span> <span class="n">v</span><span class="p">)))</span> <span class="o">/</span> <span class="n">L</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="mf">0.0</span> <span class="o">&lt;</span> <span class="n">t</span> <span class="o">&lt;</span> <span class="mf">1.0</span><span class="p">)</span> <span class="ow">or</span> <span class="n">off</span> <span class="o">&gt;</span> <span class="mf">1e-9</span><span class="p">:</span>
             <span class="n">not_between</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">describe</span><span class="p">(</span><span class="n">i</span><span class="p">)</span><span class="si">}</span><span class="s2"> - </span><span class="si">{</span><span class="n">describe</span><span class="p">(</span><span class="n">j</span><span class="p">)</span><span class="si">}</span><span class="s2">: t = </span><span class="si">{</span><span class="n">t</span><span class="si">:</span><span class="s2">.3g</span><span class="si">}</span><span class="s2">, offset = </span><span class="si">{</span><span class="n">off</span><span class="si">:</span><span class="s2">.3g</span><span class="si">}</span><span class="s2"> L&quot;</span><span class="p">)</span>
-    <span class="n">report</span><span class="p">(</span><span class="s2">&quot;connection to a cell id that does not exist&quot;</span><span class="p">,</span> <span class="n">missing</span><span class="p">)</span>
-    <span class="n">report</span><span class="p">(</span><span class="s2">&quot;connection from a cell to itself&quot;</span><span class="p">,</span> <span class="n">self_conn</span><span class="p">)</span>
+    <span class="n">report</span><span class="p">(</span><span class="s2">&quot;connection to a control volume that does not exist&quot;</span><span class="p">,</span> <span class="n">missing</span><span class="p">)</span>
+    <span class="n">report</span><span class="p">(</span><span class="s2">&quot;connection from a control volume to itself&quot;</span><span class="p">,</span> <span class="n">self_conn</span><span class="p">)</span>
     <span class="n">report</span><span class="p">(</span><span class="s2">&quot;duplicate connection&quot;</span><span class="p">,</span> <span class="n">duplicate</span><span class="p">)</span>
-    <span class="n">report</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;cell centers closer than </span><span class="si">{</span><span class="n">geometry_tol</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2"> m&quot;</span><span class="p">,</span> <span class="n">coincident</span><span class="p">)</span>
-    <span class="n">report</span><span class="p">(</span><span class="s2">&quot;face point not strictly between the cell centers&quot;</span><span class="p">,</span> <span class="n">not_between</span><span class="p">)</span>
+    <span class="n">report</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;pressure points closer than </span><span class="si">{</span><span class="n">geometry_tol</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2"> m&quot;</span><span class="p">,</span> <span class="n">coincident</span><span class="p">)</span>
+    <span class="n">report</span><span class="p">(</span><span class="s2">&quot;computational face not strictly between the pressure points&quot;</span><span class="p">,</span> <span class="n">not_between</span><span class="p">)</span>
 
     <span class="c1"># domain</span>
     <span class="n">size</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="bp">self</span><span class="o">.</span><span class="n">domain</span><span class="p">[</span><span class="s1">&#39;x&#39;</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">domain</span><span class="p">[</span><span class="s1">&#39;y&#39;</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">domain</span><span class="p">[</span><span class="s1">&#39;z&#39;</span><span class="p">]],</span> <span class="nb">float</span><span class="p">)</span>
@@ -1054,14 +1064,14 @@
             <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">((</span><span class="n">p</span> <span class="o">&lt;</span> <span class="n">lo</span> <span class="o">-</span> <span class="n">tol</span><span class="p">)</span> <span class="o">|</span> <span class="p">(</span><span class="n">p</span> <span class="o">&gt;</span> <span class="n">hi</span> <span class="o">+</span> <span class="n">tol</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
 
         <span class="n">out</span> <span class="o">=</span> <span class="n">outside</span><span class="p">(</span><span class="n">xyz</span><span class="p">)</span>
-        <span class="n">report</span><span class="p">(</span><span class="s2">&quot;cell center outside the domain&quot;</span><span class="p">,</span>
+        <span class="n">report</span><span class="p">(</span><span class="s2">&quot;pressure point outside the domain&quot;</span><span class="p">,</span>
                <span class="p">[</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">describe</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">i</span><span class="p">))</span><span class="si">}</span><span class="s2"> at (</span><span class="si">{</span><span class="n">p</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">.6g</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">p</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">.6g</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">p</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="si">:</span><span class="s2">.6g</span><span class="si">}</span><span class="s2">)&quot;</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">ids</span><span class="p">[</span><span class="n">out</span><span class="p">],</span> <span class="n">xyz</span><span class="p">[</span><span class="n">out</span><span class="p">])])</span>
         <span class="n">out</span> <span class="o">=</span> <span class="n">outside</span><span class="p">(</span><span class="n">face</span><span class="p">)</span>
-        <span class="n">report</span><span class="p">(</span><span class="s2">&quot;connection face point outside the domain&quot;</span><span class="p">,</span>
+        <span class="n">report</span><span class="p">(</span><span class="s2">&quot;computational face outside the domain&quot;</span><span class="p">,</span>
                <span class="p">[</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">describe</span><span class="p">(</span><span class="n">i</span><span class="p">)</span><span class="si">}</span><span class="s2"> - </span><span class="si">{</span><span class="n">describe</span><span class="p">(</span><span class="n">j</span><span class="p">)</span><span class="si">}</span><span class="s2"> at (</span><span class="si">{</span><span class="n">p</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">.6g</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">p</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">.6g</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">p</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="si">:</span><span class="s2">.6g</span><span class="si">}</span><span class="s2">)&quot;</span>
                 <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">ci</span><span class="p">[</span><span class="n">out</span><span class="p">],</span> <span class="n">cj</span><span class="p">[</span><span class="n">out</span><span class="p">],</span> <span class="n">face</span><span class="p">[</span><span class="n">out</span><span class="p">])])</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">print_log</span><span class="p">(</span><span class="s2">&quot;--&gt; Warning: domain size not set, skipping the domain checks of the graph .uge&quot;</span><span class="p">,</span> <span class="s1">&#39;warning&#39;</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">print_log</span><span class="p">(</span><span class="s2">&quot;--&gt; Warning: domain size is not set; the domain checks of the graph .uge are skipped&quot;</span><span class="p">,</span> <span class="s1">&#39;warning&#39;</span><span class="p">)</span>
         <span class="n">lo</span> <span class="o">=</span> <span class="n">hi</span> <span class="o">=</span> <span class="kc">None</span>
 
     <span class="c1"># .ex faces</span>
@@ -1081,12 +1091,12 @@
                     <span class="k">if</span> <span class="ow">not</span> <span class="n">side</span> <span class="o">*</span> <span class="p">(</span><span class="n">coord</span> <span class="o">-</span> <span class="n">plane</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
                         <span class="n">ex_inside</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;boundary_</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">.ex: </span><span class="si">{</span><span class="n">describe</span><span class="p">(</span><span class="n">cell_id</span><span class="p">)</span><span class="si">}</span><span class="s2"> at &quot;</span>
                                          <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="s1">&#39;xyz&#39;</span><span class="p">[</span><span class="n">axis</span><span class="p">]</span><span class="si">}</span><span class="s2"> = </span><span class="si">{</span><span class="n">coord</span><span class="si">:</span><span class="s2">.6g</span><span class="si">}</span><span class="s2"> (face at </span><span class="si">{</span><span class="n">plane</span><span class="si">:</span><span class="s2">.6g</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">)</span>
-        <span class="n">report</span><span class="p">(</span><span class="s2">&quot;.ex face for a cell id that does not exist&quot;</span><span class="p">,</span> <span class="n">ex_missing</span><span class="p">)</span>
-        <span class="n">report</span><span class="p">(</span><span class="s2">&quot;.ex face area not finite and &gt; 0&quot;</span><span class="p">,</span> <span class="n">ex_area</span><span class="p">)</span>
-        <span class="n">report</span><span class="p">(</span><span class="s2">&quot;.ex face point not outside the domain&quot;</span><span class="p">,</span> <span class="n">ex_inside</span><span class="p">)</span>
+        <span class="n">report</span><span class="p">(</span><span class="s2">&quot;boundary face for a control volume that does not exist&quot;</span><span class="p">,</span> <span class="n">ex_missing</span><span class="p">)</span>
+        <span class="n">report</span><span class="p">(</span><span class="s2">&quot;boundary face area not finite and positive&quot;</span><span class="p">,</span> <span class="n">ex_area</span><span class="p">)</span>
+        <span class="n">report</span><span class="p">(</span><span class="s2">&quot;boundary face not outside the domain&quot;</span><span class="p">,</span> <span class="n">ex_inside</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">failures</span><span class="p">:</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">print_log</span><span class="p">(</span><span class="s2">&quot;Error. The BiGraFV .uge failed these checks:</span><span class="se">\n</span><span class="s2">&quot;</span> <span class="o">+</span> <span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">failures</span><span class="p">),</span> <span class="s1">&#39;error&#39;</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">print_log</span><span class="p">(</span><span class="s2">&quot;Error. The BiGraFV .uge failed the following checks:</span><span class="se">\n</span><span class="s2">&quot;</span> <span class="o">+</span> <span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">failures</span><span class="p">),</span> <span class="s1">&#39;error&#39;</span><span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">print_log</span><span class="p">(</span><span class="s2">&quot;--&gt; Graph .uge checks passed&quot;</span><span class="p">)</span></div>
 
 </pre></div>

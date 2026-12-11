@@ -117,11 +117,11 @@ See ``examples/tdrw`` and ``examples/finite_matrix_diffusion`` for complete work
 
 BiGraFV
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-``DFN.bigrafv()`` converts the bipartite graph of a DFN into PFLOTRAN unstructured grid input files (``.uge``, boundary ``.ex`` files and ``dfn_properties.h5``).
+``DFN.bigrafv()`` implements the Bipartite Graph to Finite-Volume (BiGraFV) algorithm, which maps the bipartite graph of a DFN to a cell-centered, two-point flux finite-volume representation and writes it as PFLOTRAN input files (``.uge``, boundary ``.ex`` files, and ``dfn_properties.h5``) without generating a computational mesh.
 
-Each fracture becomes one cell, whose volume is the fracture surface area times its aperture and whose center is the centroid of the final (truncated) fracture polygon. Each fracture-fracture intersection becomes one face between the two cells. The face point is the projection of the intersection onto the line between the two centers, kept at least ``face_eps`` (default 5 %) of that distance from either center. The face area uses an effective aperture that preserves the conductance of the path through the intersection, scaled by the ratio of the straight-line distance to the path length so that PFLOTRAN's two-point flux gives the graph's conductance. The network is not meshed, so PFLOTRAN runs on a few thousand cells instead of millions.
+Each fracture is mapped to one control volume, whose volume is the fracture surface area times its aperture and whose pressure point is the centroid of the final (truncated) fracture polygon. Each fracture-fracture intersection is mapped to one connection between the two control volumes. The computational face is the projection of the intersection onto the line joining the two pressure points, kept at least ``face_eps`` (:math:`\varepsilon_t`, default 5%) of that distance from either pressure point. The connection area uses an effective connection aperture that preserves the conductance of the path through the intersection, scaled by the ratio of the straight-line distance to the path length (the geometric scaling factor :math:`\gamma_{ij}`), so that PFLOTRAN's two-point flux reproduces the conductance of the graph connection. The network is not meshed, so PFLOTRAN runs on a few thousand control volumes instead of millions of mesh cells. The treatment of the domain boundaries is described in the Notes of :func:`~pydfnworks.dfnGraph.bigrafv.bigrafv.bigrafv`.
 
-The method is described in Sutton, Hyman and Navarre-Sitchler, `BiGraFV: A K-Orthogonal Bipartite Graph Reduction for Scalable Fracture Flow and Reactive Transport Simulation <https://arxiv.org/abs/2612.02836>`_ (arXiv:2612.02836).
+The method is described in Sutton, Navarre-Sitchler, and Hyman, `BiGraFV: A K-Orthogonal Bipartite Graph Reduction for Scalable Fracture Flow and Reactive Transport Simulation <https://arxiv.org/abs/2612.02836>`_ (arXiv:2612.02836).
 
 .. code-block:: python
 
@@ -129,28 +129,7 @@ The method is described in Sutton, Hyman and Navarre-Sitchler, `BiGraFV: A K-Ort
     DFN.bigrafv(G)
     DFN.pflotran()
 
-Use PFLOTRAN's default ``PERM_TENSOR_TO_SCALAR_MODEL`` for unstructured grids (``POTENTIAL``), which applies each cell's isotropic permeability unchanged along every connection. ``LINEAR`` scales it by :math:`|n_x| + |n_y| + |n_z|` (up to :math:`\sqrt{3}`) and must not be used. Flow on the graph is lower than on the meshed DFN; ``examples/bigrafv_TPL`` shows how to scale the permeabilities by :math:`\alpha = Q_{DFN} / Q_{graph}` to correct this bias.
-
-Boundary Treatment
-------------------------
-
-Every boundary intersection is handled the same way. The parameter names below are keyword arguments of ``DFN.bigrafv()``.
-
-1. **Boundary rows.** Each row of ``intersection_list.dat`` whose second id is negative (``-1`` to ``-6``: top, bottom, left, front, right, back) is the intersection of a fracture with a domain face. It has a boundary point :math:`P` on that face and an intersection length :math:`w`. All six faces are read unless ``selected_boundary_ids`` limits them. The ``inflow`` and ``outflow`` used to build the graph do not select boundaries; the PFLOTRAN input chooses which ``.ex`` files carry the boundary conditions.
-2. **Helper cell.** Each boundary row gets one helper cell located at :math:`P`, exactly on the domain face. It holds ``boundary_volume_fraction`` (default ``1e-6``) of the parent fracture's volume, taken from the parent so the total volume is unchanged, and has the parent fracture's permeability :math:`k`.
-3. **Helper-fracture connection.** The helper cell is connected to its fracture cell, whose center :math:`X_1` is the centroid of the final (truncated) fracture polygon. The face point is the midpoint of :math:`P` and :math:`X_1`. Because the helper cell has the fracture's permeability, the face position does not change the flow. The face area is :math:`w\,b`, the intersection length times the fracture aperture :math:`b`.
-4. **Boundary face** (``.ex``). The face point is placed ``boundary_shift`` (:math:`\omega`, default 1 %) past :math:`P`, on the side away from :math:`X_1`:
-
-   .. math::
-
-       P_{ex} = X_1 + (1 + \omega)(P - X_1)
-
-   It is always outside the domain, while every ``.uge`` point is inside it. Its distance from the helper cell is :math:`d = \omega |P - X_1|` and its area is :math:`A_{ex} = R\,d`, with :math:`R` = ``boundary_area_per_dist`` (default ``1e-2`` m). Every boundary face therefore has the same conductance, :math:`k A_{ex} / d = k R`, whatever the geometry.
-5. **Why the area scales with** :math:`d`. A fixed area (formerly 1000 m\ :sup:`2`) on faces this close to the helper cell makes the boundary connection far too strong: the outflow is quantised and solute piles up in the helper cells.
-
-The boundary face adds a resistance :math:`1/(kR)` in series with the fracture's resistance from its center to the boundary, :math:`|P - X_1|/(k\,w\,b)`. In ``examples/bigrafv_TPL`` the ratio of the two has a median of 0.7 % and a maximum of 2.9 % over the 775 boundary connections. It is small, but it is part of the model and adds to the uncorrected flow bias.
-
-Before the ``.uge`` is written, ``check_graph_uge`` checks that every cell center and ``.uge`` face point is inside the domain and every ``.ex`` face point is outside it.
+Use PFLOTRAN's default ``PERM_TENSOR_TO_SCALAR_MODEL`` for unstructured grids (``POTENTIAL``), which applies each control volume's isotropic permeability unchanged along every connection. ``LINEAR`` scales it by :math:`|n_x| + |n_y| + |n_z|` (up to :math:`\sqrt{3}`) and must not be used. Flow on the graph is lower than on the fully resolved DFN; ``examples/bigrafv_TPL`` shows how to scale the permeabilities by :math:`\alpha_0 = Q_D / Q_G` (the global hydraulic bias correction) to correct this bias.
 
 BiGraFV Functions
 ------------------------

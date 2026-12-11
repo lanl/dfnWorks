@@ -8,14 +8,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>pydfnworks: dfnGraph &mdash; dfnWorks 2.13.1 (Released 9-12-2026) documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
-      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
 
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
       <script src="_static/documentation_options.js?v=5e06ed3c"></script>
-      <script src="_static/doctools.js?v=9bcbadda"></script>
-      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/js/theme.js"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
@@ -84,7 +84,6 @@
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="#bigrafv">BiGraFV</a><ul>
-<li class="toctree-l3"><a class="reference internal" href="#boundary-treatment">Boundary Treatment</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#module-pydfnworks.dfnGraph.bigrafv.bigrafv">BiGraFV Functions</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="#pydfnworks.dfnGraph.bigrafv.bigrafv.bigrafv"><code class="docutils literal notranslate"><span class="pre">bigrafv()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#pydfnworks.dfnGraph.bigrafv.extract_graph_boundaries_from_dfn.parse_boundary_ex"><code class="docutils literal notranslate"><span class="pre">parse_boundary_ex()</span></code></a></li>
@@ -587,108 +586,102 @@ when tdrw_model is ‘from_file’</p></li>
 </section>
 <section id="bigrafv">
 <h2>BiGraFV<a class="headerlink" href="#bigrafv" title="Link to this heading"></a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">DFN.bigrafv()</span></code> converts the bipartite graph of a DFN into PFLOTRAN unstructured grid input files (<code class="docutils literal notranslate"><span class="pre">.uge</span></code>, boundary <code class="docutils literal notranslate"><span class="pre">.ex</span></code> files and <code class="docutils literal notranslate"><span class="pre">dfn_properties.h5</span></code>).</p>
-<p>Each fracture becomes one cell, whose volume is the fracture surface area times its aperture and whose center is the centroid of the final (truncated) fracture polygon. Each fracture-fracture intersection becomes one face between the two cells. The face point is the projection of the intersection onto the line between the two centers, kept at least <code class="docutils literal notranslate"><span class="pre">face_eps</span></code> (default 5 %) of that distance from either center. The face area uses an effective aperture that preserves the conductance of the path through the intersection, scaled by the ratio of the straight-line distance to the path length so that PFLOTRAN’s two-point flux gives the graph’s conductance. The network is not meshed, so PFLOTRAN runs on a few thousand cells instead of millions.</p>
-<p>The method is described in Sutton, Hyman and Navarre-Sitchler, <a class="reference external" href="https://arxiv.org/abs/2612.02836">BiGraFV: A K-Orthogonal Bipartite Graph Reduction for Scalable Fracture Flow and Reactive Transport Simulation</a> (arXiv:2612.02836).</p>
+<p><code class="docutils literal notranslate"><span class="pre">DFN.bigrafv()</span></code> implements the Bipartite Graph to Finite-Volume (BiGraFV) algorithm, which maps the bipartite graph of a DFN to a cell-centered, two-point flux finite-volume representation and writes it as PFLOTRAN input files (<code class="docutils literal notranslate"><span class="pre">.uge</span></code>, boundary <code class="docutils literal notranslate"><span class="pre">.ex</span></code> files, and <code class="docutils literal notranslate"><span class="pre">dfn_properties.h5</span></code>) without generating a computational mesh.</p>
+<p>Each fracture is mapped to one control volume, whose volume is the fracture surface area times its aperture and whose pressure point is the centroid of the final (truncated) fracture polygon. Each fracture-fracture intersection is mapped to one connection between the two control volumes. The computational face is the projection of the intersection onto the line joining the two pressure points, kept at least <code class="docutils literal notranslate"><span class="pre">face_eps</span></code> (<img class="math" src="_images/math/17815e96f24e1fa1e3174380f08efb8b2774f822.png" alt="\varepsilon_t"/>, default 5%) of that distance from either pressure point. The connection area uses an effective connection aperture that preserves the conductance of the path through the intersection, scaled by the ratio of the straight-line distance to the path length (the geometric scaling factor <img class="math" src="_images/math/65164bfc95eae51d23e9e3ed196132663a57aff6.png" alt="\gamma_{ij}"/>), so that PFLOTRAN’s two-point flux reproduces the conductance of the graph connection. The network is not meshed, so PFLOTRAN runs on a few thousand control volumes instead of millions of mesh cells. The treatment of the domain boundaries is described in the Notes of <a class="reference internal" href="#pydfnworks.dfnGraph.bigrafv.bigrafv.bigrafv" title="pydfnworks.dfnGraph.bigrafv.bigrafv.bigrafv"><code class="xref py py-func docutils literal notranslate"><span class="pre">bigrafv()</span></code></a>.</p>
+<p>The method is described in Sutton, Navarre-Sitchler, and Hyman, <a class="reference external" href="https://arxiv.org/abs/2612.02836">BiGraFV: A K-Orthogonal Bipartite Graph Reduction for Scalable Fracture Flow and Reactive Transport Simulation</a> (arXiv:2612.02836).</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">G</span> <span class="o">=</span> <span class="n">DFN</span><span class="o">.</span><span class="n">create_graph</span><span class="p">(</span><span class="s2">&quot;bipartite&quot;</span><span class="p">,</span> <span class="n">inflow</span><span class="o">=</span><span class="s2">&quot;left&quot;</span><span class="p">,</span> <span class="n">outflow</span><span class="o">=</span><span class="s2">&quot;right&quot;</span><span class="p">)</span>
 <span class="n">DFN</span><span class="o">.</span><span class="n">bigrafv</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
 <span class="n">DFN</span><span class="o">.</span><span class="n">pflotran</span><span class="p">()</span>
 </pre></div>
 </div>
-<p>Use PFLOTRAN’s default <code class="docutils literal notranslate"><span class="pre">PERM_TENSOR_TO_SCALAR_MODEL</span></code> for unstructured grids (<code class="docutils literal notranslate"><span class="pre">POTENTIAL</span></code>), which applies each cell’s isotropic permeability unchanged along every connection. <code class="docutils literal notranslate"><span class="pre">LINEAR</span></code> scales it by <img class="math" src="_images/math/170e14a60f6f7aee58ac7f578cc80bf21b169c78.png" alt="|n_x| + |n_y| + |n_z|"/> (up to <img class="math" src="_images/math/1cd600c5ef888237573fdbd3670b82a4bdf3270b.png" alt="\sqrt{3}"/>) and must not be used. Flow on the graph is lower than on the meshed DFN; <code class="docutils literal notranslate"><span class="pre">examples/bigrafv_TPL</span></code> shows how to scale the permeabilities by <img class="math" src="_images/math/b5c04d79982d0e935f1de11f27310bc6b6f7eac6.png" alt="\alpha = Q_{DFN} / Q_{graph}"/> to correct this bias.</p>
-<section id="boundary-treatment">
-<h3>Boundary Treatment<a class="headerlink" href="#boundary-treatment" title="Link to this heading"></a></h3>
-<p>Every boundary intersection is handled the same way. The parameter names below are keyword arguments of <code class="docutils literal notranslate"><span class="pre">DFN.bigrafv()</span></code>.</p>
-<ol class="arabic">
-<li><p><strong>Boundary rows.</strong> Each row of <code class="docutils literal notranslate"><span class="pre">intersection_list.dat</span></code> whose second id is negative (<code class="docutils literal notranslate"><span class="pre">-1</span></code> to <code class="docutils literal notranslate"><span class="pre">-6</span></code>: top, bottom, left, front, right, back) is the intersection of a fracture with a domain face. It has a boundary point <img class="math" src="_images/math/c2aa3dff9bffb099e9dff196fd36aed56ec16baf.png" alt="P"/> on that face and an intersection length <img class="math" src="_images/math/cc87ee665749db882f94e0d3707eb23e39638650.png" alt="w"/>. All six faces are read unless <code class="docutils literal notranslate"><span class="pre">selected_boundary_ids</span></code> limits them. The <code class="docutils literal notranslate"><span class="pre">inflow</span></code> and <code class="docutils literal notranslate"><span class="pre">outflow</span></code> used to build the graph do not select boundaries; the PFLOTRAN input chooses which <code class="docutils literal notranslate"><span class="pre">.ex</span></code> files carry the boundary conditions.</p></li>
-<li><p><strong>Helper cell.</strong> Each boundary row gets one helper cell located at <img class="math" src="_images/math/c2aa3dff9bffb099e9dff196fd36aed56ec16baf.png" alt="P"/>, exactly on the domain face. It holds <code class="docutils literal notranslate"><span class="pre">boundary_volume_fraction</span></code> (default <code class="docutils literal notranslate"><span class="pre">1e-6</span></code>) of the parent fracture’s volume, taken from the parent so the total volume is unchanged, and has the parent fracture’s permeability <img class="math" src="_images/math/9630132210b904754c9ab272b61cb527d12263ca.png" alt="k"/>.</p></li>
-<li><p><strong>Helper-fracture connection.</strong> The helper cell is connected to its fracture cell, whose center <img class="math" src="_images/math/08fe31609cd48800a8b44af61f352242fc327578.png" alt="X_1"/> is the centroid of the final (truncated) fracture polygon. The face point is the midpoint of <img class="math" src="_images/math/c2aa3dff9bffb099e9dff196fd36aed56ec16baf.png" alt="P"/> and <img class="math" src="_images/math/08fe31609cd48800a8b44af61f352242fc327578.png" alt="X_1"/>. Because the helper cell has the fracture’s permeability, the face position does not change the flow. The face area is <img class="math" src="_images/math/c21f1816c636b1a1d185fe0305cb37a9a09ba785.png" alt="w\,b"/>, the intersection length times the fracture aperture <img class="math" src="_images/math/68c7c8c65602677ab56cf7fd88002023f0edc575.png" alt="b"/>.</p></li>
-<li><p><strong>Boundary face</strong> (<code class="docutils literal notranslate"><span class="pre">.ex</span></code>). The face point is placed <code class="docutils literal notranslate"><span class="pre">boundary_shift</span></code> (<img class="math" src="_images/math/16cb1e006199f0853a2dc67ea814446a38beb54e.png" alt="\omega"/>, default 1 %) past <img class="math" src="_images/math/c2aa3dff9bffb099e9dff196fd36aed56ec16baf.png" alt="P"/>, on the side away from <img class="math" src="_images/math/08fe31609cd48800a8b44af61f352242fc327578.png" alt="X_1"/>:</p>
-<div class="math">
-<p><img src="_images/math/a7d82259f9ecaab4012e1600693eebe59deb1d30.png" alt="P_{ex} = X_1 + (1 + \omega)(P - X_1)"/></p>
-</div><p>It is always outside the domain, while every <code class="docutils literal notranslate"><span class="pre">.uge</span></code> point is inside it. Its distance from the helper cell is <img class="math" src="_images/math/916781ac0e8513891f07f032e0076a8a365dc5a3.png" alt="d = \omega |P - X_1|"/> and its area is <img class="math" src="_images/math/0b1d7c39aebfa5f74ecea3601fd46dfec71ab4e9.png" alt="A_{ex} = R\,d"/>, with <img class="math" src="_images/math/1ebe654cc7b8f2a0d8100aa5825cf2b9021adbbc.png" alt="R"/> = <code class="docutils literal notranslate"><span class="pre">boundary_area_per_dist</span></code> (default <code class="docutils literal notranslate"><span class="pre">1e-2</span></code> m). Every boundary face therefore has the same conductance, <img class="math" src="_images/math/45504d0b4060f856c4b3c42691d8dc970dcef99d.png" alt="k A_{ex} / d = k R"/>, whatever the geometry.</p>
-</li>
-<li><p><strong>Why the area scales with</strong> <img class="math" src="_images/math/badad346f6fbe2e237af99bfbd9a93a4da53a3da.png" alt="d"/>. A fixed area (formerly 1000 m<sup>2</sup>) on faces this close to the helper cell makes the boundary connection far too strong: the outflow is quantised and solute piles up in the helper cells.</p></li>
-</ol>
-<p>The boundary face adds a resistance <img class="math" src="_images/math/e731a5e2e6a7142b9b8e840e324b30dea5ae4e37.png" alt="1/(kR)"/> in series with the fracture’s resistance from its center to the boundary, <img class="math" src="_images/math/e2b5b8e8a6b54688409aaccc1950c88d6baf382f.png" alt="|P - X_1|/(k\,w\,b)"/>. In <code class="docutils literal notranslate"><span class="pre">examples/bigrafv_TPL</span></code> the ratio of the two has a median of 0.7 % and a maximum of 2.9 % over the 775 boundary connections. It is small, but it is part of the model and adds to the uncorrected flow bias.</p>
-<p>Before the <code class="docutils literal notranslate"><span class="pre">.uge</span></code> is written, <code class="docutils literal notranslate"><span class="pre">check_graph_uge</span></code> checks that every cell center and <code class="docutils literal notranslate"><span class="pre">.uge</span></code> face point is inside the domain and every <code class="docutils literal notranslate"><span class="pre">.ex</span></code> face point is outside it.</p>
-</section>
+<p>Use PFLOTRAN’s default <code class="docutils literal notranslate"><span class="pre">PERM_TENSOR_TO_SCALAR_MODEL</span></code> for unstructured grids (<code class="docutils literal notranslate"><span class="pre">POTENTIAL</span></code>), which applies each control volume’s isotropic permeability unchanged along every connection. <code class="docutils literal notranslate"><span class="pre">LINEAR</span></code> scales it by <img class="math" src="_images/math/170e14a60f6f7aee58ac7f578cc80bf21b169c78.png" alt="|n_x| + |n_y| + |n_z|"/> (up to <img class="math" src="_images/math/1cd600c5ef888237573fdbd3670b82a4bdf3270b.png" alt="\sqrt{3}"/>) and must not be used. Flow on the graph is lower than on the fully resolved DFN; <code class="docutils literal notranslate"><span class="pre">examples/bigrafv_TPL</span></code> shows how to scale the permeabilities by <img class="math" src="_images/math/6a7c2c25c1f508c673275caa5cdc9876805afe45.png" alt="\alpha_0 = Q_D / Q_G"/> (the global hydraulic bias correction) to correct this bias.</p>
 <section id="module-pydfnworks.dfnGraph.bigrafv.bigrafv">
 <span id="bigrafv-functions"></span><h3>BiGraFV Functions<a class="headerlink" href="#module-pydfnworks.dfnGraph.bigrafv.bigrafv" title="Link to this heading"></a></h3>
 <dl class="py function">
 <dt class="sig sig-object py" id="pydfnworks.dfnGraph.bigrafv.bigrafv.bigrafv">
 <span class="sig-name descname"><span class="pre">bigrafv</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">self</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">G</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">uge_filename</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'full_mesh_vol_area.uge'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">intersection_list_path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'./dfnGen_output/intersection_list.dat'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">selected_boundary_ids</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cells_filename</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'altered_cells_df.dat'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">properties_filename</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'dfn_properties.h5'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">boundary_shift</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.01</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">boundary_area_per_dist</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.01</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">face_eps</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.05</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">geometry_tol</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-06</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">boundary_volume_fraction</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-06</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/pydfnworks/dfnGraph/bigrafv/bigrafv.html#bigrafv"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pydfnworks.dfnGraph.bigrafv.bigrafv.bigrafv" title="Link to this definition"></a></dt>
-<dd><p>BiGraFV: convert the bipartite graph of a DFN into PFLOTRAN unstructured grid input files.</p>
-<p>Each fracture becomes one PFLOTRAN cell. Each fracture-fracture
-intersection becomes one connection. Every fracture that touches a
-domain boundary gets a small helper cell, and the helper cells are
-written to one <code class="docutils literal notranslate"><span class="pre">.ex</span></code> file per domain face.</p>
-<p>The pipeline runs these steps in order:</p>
+<dd><p>Bipartite Graph to Finite-Volume (BiGraFV) algorithm.</p>
+<p>Transforms the bipartite graph representation of a DFN into a
+cell-centered, two-point flux finite-volume representation and writes
+the corresponding PFLOTRAN input files without generating a
+computational mesh. Each fracture vertex is mapped to a control volume
+<img class="math" src="_images/math/32e66a80ffa4b54385c2766a9e9958dfdf841fc1.png" alt="\Omega_i"/> with a single pressure point <img class="math" src="_images/math/ab6382a541ca484335ab18b551b772cbf45517bb.png" alt="\mathbf{x}_i"/>, and
+each fracture-intersection vertex is mapped to a connection
+<img class="math" src="_images/math/f960cd538c56b4a33c5b63dc19f706b828cc220c.png" alt="\sigma_{ij}"/> between the two corresponding control volumes. Each
+fracture that intersects a domain boundary is also assigned one boundary
+helper cell per boundary intersection, and the boundary faces of the
+helper cells are written to one <code class="docutils literal notranslate"><span class="pre">.ex</span></code> file per domain face.</p>
+<p>The algorithm steps are:</p>
 <ol class="arabic simple">
-<li><p>Read boundary rows from <code class="docutils literal notranslate"><span class="pre">intersection_list.dat</span></code> with
+<li><p>Read the boundary intersections from <code class="docutils literal notranslate"><span class="pre">intersection_list.dat</span></code> with
 <code class="xref py py-func docutils literal notranslate"><span class="pre">extract_graph_boundaries_from_dfn()</span></code>.</p></li>
-<li><p>Build the cell and connection tables with
+<li><p>Construct the control-volume and connection tables with
 <code class="xref py py-func docutils literal notranslate"><span class="pre">convert_graph_to_data_frames()</span></code>.</p></li>
-<li><p>Place the PFLOTRAN face points and scale the face areas with
+<li><p>Project each computational face onto the pressure-point connection
+and compute the effective connection area with
 <code class="xref py py-func docutils literal notranslate"><span class="pre">compute_graph_to_pflotran_geometries()</span></code>.</p></li>
 <li><p>Write the six boundary <code class="docutils literal notranslate"><span class="pre">.ex</span></code> files with <code class="xref py py-func docutils literal notranslate"><span class="pre">write_boundary_ex()</span></code>.</p></li>
-<li><p>Write the cell table to <code class="docutils literal notranslate"><span class="pre">cells_filename</span></code>. This file is used to add
-cell attributes to VTK output for visualization.</p></li>
-<li><p>Check the cells, connections and <code class="docutils literal notranslate"><span class="pre">.ex</span></code> faces with
-<code class="xref py py-func docutils literal notranslate"><span class="pre">check_graph_uge()</span></code>. Any invalid value exits with an error.</p></li>
+<li><p>Write the control-volume table to <code class="docutils literal notranslate"><span class="pre">cells_filename</span></code>. This file is
+used to add cell attributes to VTK output for visualization.</p></li>
+<li><p>Verify the control volumes, connections, and boundary faces with
+<code class="xref py py-func docutils literal notranslate"><span class="pre">check_graph_uge()</span></code>. Any invalid value terminates the run with
+an error.</p></li>
 <li><p>Write the PFLOTRAN UGE file with <code class="xref py py-func docutils literal notranslate"><span class="pre">write_graph_uge()</span></code>.</p></li>
-<li><p>Write cell permeabilities to <code class="docutils literal notranslate"><span class="pre">properties_filename</span></code> with
-<code class="xref py py-func docutils literal notranslate"><span class="pre">dump_h5_file_for_graph_perm()</span></code>.</p></li>
+<li><p>Write the control-volume permeabilities to <code class="docutils literal notranslate"><span class="pre">properties_filename</span></code>
+with <code class="xref py py-func docutils literal notranslate"><span class="pre">dump_h5_file_for_graph_perm()</span></code>.</p></li>
 </ol>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>self</strong> (<em>object</em>) – DFN Class. Fracture centers, surface areas, apertures and
-permeabilities must be set on it.</p></li>
-<li><p><strong>G</strong> (<em>networkx.Graph</em><em> or </em><em>None</em><em>, </em><em>optional</em>) – <p>Bipartite graph of the DFN, made with
-<code class="docutils literal notranslate"><span class="pre">DFN.create_graph(&quot;bipartite&quot;,</span> <span class="pre">inflow,</span> <span class="pre">outflow)</span></code>. If <code class="docutils literal notranslate"><span class="pre">None</span></code>, it
-is built with <code class="docutils literal notranslate"><span class="pre">inflow=&quot;left&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">outflow=&quot;right&quot;</span></code>. Default is
-<code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
-<p>The <code class="docutils literal notranslate"><span class="pre">inflow</span></code> and <code class="docutils literal notranslate"><span class="pre">outflow</span></code> used to build <code class="docutils literal notranslate"><span class="pre">G</span></code> do not change the
-output and do not select boundaries. BiGraFV skips the <code class="docutils literal notranslate"><span class="pre">s</span></code> and
-<code class="docutils literal notranslate"><span class="pre">t</span></code> nodes and reads the boundary rows for all six faces from
-<code class="docutils literal notranslate"><span class="pre">intersection_list.dat</span></code>. Use <code class="docutils literal notranslate"><span class="pre">selected_boundary_ids</span></code> to limit
-the faces, and the PFLOTRAN input file to choose which <code class="docutils literal notranslate"><span class="pre">.ex</span></code> files
-carry the boundary conditions.</p>
+<li><p><strong>self</strong> (<em>object</em>) – DFN Class. Fracture polygons, surface areas, apertures, and
+permeabilities must be set.</p></li>
+<li><p><strong>G</strong> (<em>networkx.Graph</em><em> or </em><em>None</em><em>, </em><em>optional</em>) – <p>Bipartite graph of the DFN, constructed with
+<code class="docutils literal notranslate"><span class="pre">DFN.create_graph(&quot;bipartite&quot;,</span> <span class="pre">inflow,</span> <span class="pre">outflow)</span></code>. If <code class="docutils literal notranslate"><span class="pre">None</span></code>, the
+graph is constructed with <code class="docutils literal notranslate"><span class="pre">inflow=&quot;left&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">outflow=&quot;right&quot;</span></code>.
+Default is <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">inflow</span></code> and <code class="docutils literal notranslate"><span class="pre">outflow</span></code> used to construct <code class="docutils literal notranslate"><span class="pre">G</span></code> do not affect
+the output and do not select the boundaries. BiGraFV omits the
+source and target vertices <code class="docutils literal notranslate"><span class="pre">s</span></code> and <code class="docutils literal notranslate"><span class="pre">t</span></code> and reads the boundary
+intersections of all six domain faces from <code class="docutils literal notranslate"><span class="pre">intersection_list.dat</span></code>.
+The faces are restricted with <code class="docutils literal notranslate"><span class="pre">selected_boundary_ids</span></code>, and the
+PFLOTRAN input file determines which <code class="docutils literal notranslate"><span class="pre">.ex</span></code> files carry the
+boundary conditions.</p>
 </p></li>
-<li><p><strong>uge_filename</strong> (<em>str</em><em>, </em><em>optional</em>) – Name of the PFLOTRAN UGE file to write.
-Default is <code class="docutils literal notranslate"><span class="pre">&quot;full_mesh_vol_area.uge&quot;</span></code>.</p></li>
-<li><p><strong>intersection_list_path</strong> (<em>str</em><em>, </em><em>optional</em>) – Path to the dfnWorks <code class="docutils literal notranslate"><span class="pre">intersection_list.dat</span></code> file.
-Default is <code class="docutils literal notranslate"><span class="pre">&quot;./dfnGen_output/intersection_list.dat&quot;</span></code>.</p></li>
-<li><p><strong>selected_boundary_ids</strong> (<em>list</em><em> of </em><em>int</em><em> or </em><em>None</em><em>, </em><em>optional</em>) – Boundary face ids to keep, e.g. <code class="docutils literal notranslate"><span class="pre">[-3,</span> <span class="pre">-5]</span></code> for the left and right
-faces only. If <code class="docutils literal notranslate"><span class="pre">None</span></code>, all six faces are kept. Default is <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></li>
-<li><p><strong>cells_filename</strong> (<em>str</em><em>, </em><em>optional</em>) – Name of the text file the cell table is written to.
-Default is <code class="docutils literal notranslate"><span class="pre">&quot;altered_cells_df.dat&quot;</span></code>.</p></li>
-<li><p><strong>properties_filename</strong> (<em>str</em><em>, </em><em>optional</em>) – Name of the HDF5 file the cell permeabilities are written to.
-Default is <code class="docutils literal notranslate"><span class="pre">&quot;dfn_properties.h5&quot;</span></code>.</p></li>
-<li><p><strong>boundary_shift</strong> (<em>float</em><em>, </em><em>optional</em>) – How far each <code class="docutils literal notranslate"><span class="pre">.ex</span></code> face point is moved outward past its boundary
-helper cell, as a fraction of the distance from the parent cell
-center. This places the <code class="docutils literal notranslate"><span class="pre">.ex</span></code> faces outside the domain. Default is
-<code class="docutils literal notranslate"><span class="pre">0.01</span></code>.</p></li>
-<li><p><strong>boundary_area_per_dist</strong> (<em>float</em><em>, </em><em>optional</em>) – Face area per unit distance [m] for the <code class="docutils literal notranslate"><span class="pre">.ex</span></code> faces. Each face
-gets area <code class="docutils literal notranslate"><span class="pre">boundary_area_per_dist</span> <span class="pre">*</span> <span class="pre">d</span></code>, where <code class="docutils literal notranslate"><span class="pre">d</span></code> is the
-distance from the helper cell to its face point. Default is
-<code class="docutils literal notranslate"><span class="pre">1e-2</span></code>.</p></li>
-<li><p><strong>face_eps</strong> (<em>float</em><em>, </em><em>optional</em>) – How close, as a fraction of the connection length, a <code class="docutils literal notranslate"><span class="pre">.uge</span></code> face
-point may get to either cell center. Face points closer than this
-are moved out to <code class="docutils literal notranslate"><span class="pre">face_eps</span></code>. Must be between 0 and 0.5.
-Default is <code class="docutils literal notranslate"><span class="pre">0.05</span></code>.</p></li>
-<li><p><strong>geometry_tol</strong> (<em>float</em><em>, </em><em>optional</em>) – Geometric tolerance [m]: the smallest allowed distance between two
-connected cell centers, and the tolerance for a graph node that
-sits on a cell center. Default is <code class="docutils literal notranslate"><span class="pre">1e-6</span></code>.</p></li>
-<li><p><strong>boundary_volume_fraction</strong> (<em>float</em><em>, </em><em>optional</em>) – Fraction of its parent cell’s volume given to each boundary helper
-cell. The parent keeps the rest. Default is <code class="docutils literal notranslate"><span class="pre">1e-6</span></code>.</p></li>
+<li><p><strong>uge_filename</strong> (<em>str</em><em>, </em><em>optional</em>) – Name of the PFLOTRAN UGE file. Default is
+<code class="docutils literal notranslate"><span class="pre">&quot;full_mesh_vol_area.uge&quot;</span></code>.</p></li>
+<li><p><strong>intersection_list_path</strong> (<em>str</em><em>, </em><em>optional</em>) – Path to the dfnWorks <code class="docutils literal notranslate"><span class="pre">intersection_list.dat</span></code> file. Default is
+<code class="docutils literal notranslate"><span class="pre">&quot;./dfnGen_output/intersection_list.dat&quot;</span></code>.</p></li>
+<li><p><strong>selected_boundary_ids</strong> (<em>list</em><em> of </em><em>int</em><em> or </em><em>None</em><em>, </em><em>optional</em>) – Boundary face ids to retain, e.g., <code class="docutils literal notranslate"><span class="pre">[-3,</span> <span class="pre">-5]</span></code> for the left and
+right faces. If <code class="docutils literal notranslate"><span class="pre">None</span></code>, all six faces are retained. Default is
+<code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></li>
+<li><p><strong>cells_filename</strong> (<em>str</em><em>, </em><em>optional</em>) – Name of the text file for the control-volume table. Default is
+<code class="docutils literal notranslate"><span class="pre">&quot;altered_cells_df.dat&quot;</span></code>.</p></li>
+<li><p><strong>properties_filename</strong> (<em>str</em><em>, </em><em>optional</em>) – Name of the HDF5 file for the control-volume permeabilities. Default
+is <code class="docutils literal notranslate"><span class="pre">&quot;dfn_properties.h5&quot;</span></code>.</p></li>
+<li><p><strong>boundary_shift</strong> (<em>float</em><em>, </em><em>optional</em>) – Outward offset <img class="math" src="_images/math/16cb1e006199f0853a2dc67ea814446a38beb54e.png" alt="\omega"/> of each boundary face beyond its
+boundary point, as a fraction of the distance from the fracture
+pressure point. This places every boundary face outside the domain.
+Default is <code class="docutils literal notranslate"><span class="pre">0.01</span></code>.</p></li>
+<li><p><strong>boundary_area_per_dist</strong> (<em>float</em><em>, </em><em>optional</em>) – Boundary face area per unit distance <img class="math" src="_images/math/1ebe654cc7b8f2a0d8100aa5825cf2b9021adbbc.png" alt="R"/> [m]. Each boundary
+face has area <img class="math" src="_images/math/f5e7aae65d4f4fe952ec22f4613e6c547bdcaf88.png" alt="R\,d"/>, where <img class="math" src="_images/math/badad346f6fbe2e237af99bfbd9a93a4da53a3da.png" alt="d"/> is the distance from the
+helper cell to its boundary face. Default is <code class="docutils literal notranslate"><span class="pre">1e-2</span></code>.</p></li>
+<li><p><strong>face_eps</strong> (<em>float</em><em>, </em><em>optional</em>) – Minimum fractional distance <img class="math" src="_images/math/17815e96f24e1fa1e3174380f08efb8b2774f822.png" alt="\varepsilon_t"/> of a computational
+face from either pressure point. Projected faces closer than
+<img class="math" src="_images/math/17815e96f24e1fa1e3174380f08efb8b2774f822.png" alt="\varepsilon_t"/> are moved to <img class="math" src="_images/math/17815e96f24e1fa1e3174380f08efb8b2774f822.png" alt="\varepsilon_t"/>. Must lie in
+<img class="math" src="_images/math/c622d49bfe415b994cb49099d8c8e9ab70dc528f.png" alt="(0, 0.5)"/>. Default is <code class="docutils literal notranslate"><span class="pre">0.05</span></code>.</p></li>
+<li><p><strong>geometry_tol</strong> (<em>float</em><em>, </em><em>optional</em>) – Geometric tolerance [m]. It is the minimum distance between two
+connected pressure points and the tolerance used to identify an
+intersection that coincides with a pressure point. Default is
+<code class="docutils literal notranslate"><span class="pre">1e-6</span></code>.</p></li>
+<li><p><strong>boundary_volume_fraction</strong> (<em>float</em><em>, </em><em>optional</em>) – Fraction of the fracture volume assigned to each boundary helper
+cell. The fracture control volume retains the remainder. Default is
+<code class="docutils literal notranslate"><span class="pre">1e-6</span></code>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p><ul class="simple">
-<li><p><strong>cells_df</strong> (<em>pandas.DataFrame</em>) – Cell table, including the boundary helper cells.</p></li>
-<li><p><strong>conns_df</strong> (<em>pandas.DataFrame</em>) – Connection table with columns <code class="docutils literal notranslate"><span class="pre">i</span></code>, <code class="docutils literal notranslate"><span class="pre">j</span></code>, <code class="docutils literal notranslate"><span class="pre">xp</span></code>, <code class="docutils literal notranslate"><span class="pre">yp</span></code>, <code class="docutils literal notranslate"><span class="pre">zp</span></code>
+<li><p><strong>cells_df</strong> (<em>pandas.DataFrame</em>) – Control-volume table, including the boundary helper cells.</p></li>
+<li><p><strong>conns_df</strong> (<em>pandas.DataFrame</em>) – Connection table with columns <code class="docutils literal notranslate"><span class="pre">i</span></code>, <code class="docutils literal notranslate"><span class="pre">j</span></code>, <code class="docutils literal notranslate"><span class="pre">xp</span></code>, <code class="docutils literal notranslate"><span class="pre">yp</span></code>, <code class="docutils literal notranslate"><span class="pre">zp</span></code>,
 and <code class="docutils literal notranslate"><span class="pre">ahat</span></code>.</p></li>
 </ul>
 </p>
@@ -696,73 +689,81 @@ and <code class="docutils literal notranslate"><span class="pre">ahat</span></co
 </dl>
 <p class="rubric">Notes</p>
 <p>All files are written to the current working directory.</p>
-<p>Logs an error and exits before anything else if <code class="docutils literal notranslate"><span class="pre">G</span></code> is not the full
-bipartite graph from <code class="docutils literal notranslate"><span class="pre">DFN.create_graph(&quot;bipartite&quot;,</span> <span class="pre">...)</span></code>: its
-<code class="docutils literal notranslate"><span class="pre">representation</span></code> must be <code class="docutils literal notranslate"><span class="pre">&quot;bipartite&quot;</span></code>, it must have the
-<code class="docutils literal notranslate"><span class="pre">fractures</span></code> and <code class="docutils literal notranslate"><span class="pre">intersections</span></code> sets, and it must contain every
-fracture <code class="docutils literal notranslate"><span class="pre">1</span></code> to <code class="docutils literal notranslate"><span class="pre">num_frac</span></code>. Pruned or copied graphs are not
-supported.</p>
+<p>The run terminates with an error before <code class="docutils literal notranslate"><span class="pre">G</span></code> is read or modified if
+<code class="docutils literal notranslate"><span class="pre">G</span></code> is not the complete bipartite graph from
+<code class="docutils literal notranslate"><span class="pre">DFN.create_graph(&quot;bipartite&quot;,</span> <span class="pre">...)</span></code>. The graph <code class="docutils literal notranslate"><span class="pre">representation</span></code>
+must be <code class="docutils literal notranslate"><span class="pre">&quot;bipartite&quot;</span></code>, the graph must contain the <code class="docutils literal notranslate"><span class="pre">fractures</span></code> and
+<code class="docutils literal notranslate"><span class="pre">intersections</span></code> sets, and every fracture <code class="docutils literal notranslate"><span class="pre">1</span></code> to <code class="docutils literal notranslate"><span class="pre">num_frac</span></code> must be
+present. Pruned or copied graphs are not supported.</p>
 <p><strong>Boundary treatment</strong></p>
-<p>The boundary construction is recorded here and on the BiGraFV page of
-the documentation. Every boundary intersection is handled the same way:</p>
-<ol class="arabic simple">
-<li><p><em>Boundary rows.</em> Each row of <code class="docutils literal notranslate"><span class="pre">intersection_list.dat</span></code> whose second
-id is negative (<code class="docutils literal notranslate"><span class="pre">-1</span></code> to <code class="docutils literal notranslate"><span class="pre">-6</span></code>: top, bottom, left, front, right,
-back) is the intersection of fracture <code class="docutils literal notranslate"><span class="pre">f1</span></code> with a domain face. It
-has a boundary point <img class="math" src="_images/math/c2aa3dff9bffb099e9dff196fd36aed56ec16baf.png" alt="P"/> on that face and an intersection
-length <img class="math" src="_images/math/cc87ee665749db882f94e0d3707eb23e39638650.png" alt="w"/>. All six faces are read, unless
-<code class="docutils literal notranslate"><span class="pre">selected_boundary_ids</span></code> limits them.</p></li>
-<li><p><em>Helper cell.</em> Each boundary row gets one helper cell located at
-<img class="math" src="_images/math/c2aa3dff9bffb099e9dff196fd36aed56ec16baf.png" alt="P"/>, exactly on the domain face. It holds
-<code class="docutils literal notranslate"><span class="pre">boundary_volume_fraction</span></code> (default <code class="docutils literal notranslate"><span class="pre">1e-6</span></code>) of the parent
-fracture’s volume, which is taken from the parent so the total
-volume is unchanged. It has the parent fracture’s permeability
-<img class="math" src="_images/math/9630132210b904754c9ab272b61cb527d12263ca.png" alt="k"/>.</p></li>
-<li><p><em>Helper-fracture connection.</em> The helper cell is connected to its
-fracture cell (center <img class="math" src="_images/math/08fe31609cd48800a8b44af61f352242fc327578.png" alt="X_1"/>, the polygon centroid). The face
-point is the midpoint of <img class="math" src="_images/math/c2aa3dff9bffb099e9dff196fd36aed56ec16baf.png" alt="P"/> and <img class="math" src="_images/math/08fe31609cd48800a8b44af61f352242fc327578.png" alt="X_1"/>. Because the
-helper cell has the fracture’s permeability, the face position does
-not change the flow. The face area is <img class="math" src="_images/math/c21f1816c636b1a1d185fe0305cb37a9a09ba785.png" alt="w\,b"/>, the
-intersection length times the fracture aperture <img class="math" src="_images/math/68c7c8c65602677ab56cf7fd88002023f0edc575.png" alt="b"/>.</p></li>
-<li><p><em>Boundary face</em> (<code class="docutils literal notranslate"><span class="pre">.ex</span></code>). The face point is placed
-<code class="docutils literal notranslate"><span class="pre">boundary_shift</span></code> (<img class="math" src="_images/math/16cb1e006199f0853a2dc67ea814446a38beb54e.png" alt="\omega"/>, default 1 %) past <img class="math" src="_images/math/c2aa3dff9bffb099e9dff196fd36aed56ec16baf.png" alt="P"/>, on
-the side away from <img class="math" src="_images/math/08fe31609cd48800a8b44af61f352242fc327578.png" alt="X_1"/>:
-<img class="math" src="_images/math/2ca9a243548c2eaa4d0fe22601e1128f483710bf.png" alt="P_{ex} = X_1 + (1 + \omega)(P - X_1)"/>. It is always outside
-the domain, while every <code class="docutils literal notranslate"><span class="pre">.uge</span></code> point is inside it. Its distance
-from the helper cell is <img class="math" src="_images/math/916781ac0e8513891f07f032e0076a8a365dc5a3.png" alt="d = \omega |P - X_1|"/>, and its area is
-<img class="math" src="_images/math/0b1d7c39aebfa5f74ecea3601fd46dfec71ab4e9.png" alt="A_{ex} = R\,d"/> with <img class="math" src="_images/math/1ebe654cc7b8f2a0d8100aa5825cf2b9021adbbc.png" alt="R"/> = <code class="docutils literal notranslate"><span class="pre">boundary_area_per_dist</span></code>
-(default <code class="docutils literal notranslate"><span class="pre">1e-2</span></code> m). The conductance of every boundary face is
-therefore <img class="math" src="_images/math/45504d0b4060f856c4b3c42691d8dc970dcef99d.png" alt="k A_{ex} / d = k R"/>, whatever the geometry.</p></li>
-<li><p><em>Why the area scales with</em> <img class="math" src="_images/math/badad346f6fbe2e237af99bfbd9a93a4da53a3da.png" alt="d"/>. A fixed area (formerly
-1000 m<sup>2</sup>) on faces this close to the helper cell makes the
-boundary connection far too strong: the outflow is quantised and
-solute piles up in the helper cells.</p></li>
+<p>The boundary construction is not described in the BiGraFV manuscript
+and is recorded here. Each boundary intersection is treated as follows.</p>
+<ol class="arabic">
+<li><p><em>Boundary intersections.</em> Each row of <code class="docutils literal notranslate"><span class="pre">intersection_list.dat</span></code> with
+a negative second id (<code class="docutils literal notranslate"><span class="pre">-1</span></code> to <code class="docutils literal notranslate"><span class="pre">-6</span></code>: top, bottom, left, front,
+right, back) is the intersection of a fracture with a domain face.
+It defines a boundary point <img class="math" src="_images/math/45ed02c38429460aa0613c971ef12490b89d2a24.png" alt="\mathbf{p}_b"/> on that face and an
+intersection width <img class="math" src="_images/math/cc87ee665749db882f94e0d3707eb23e39638650.png" alt="w"/>. The intersections of all six faces are
+read unless <code class="docutils literal notranslate"><span class="pre">selected_boundary_ids</span></code> restricts them.</p></li>
+<li><p><em>Boundary helper cell.</em> Each boundary intersection is assigned one
+helper cell with its pressure point at <img class="math" src="_images/math/45ed02c38429460aa0613c971ef12490b89d2a24.png" alt="\mathbf{p}_b"/>, on the
+domain face. The helper cell receives a fraction
+<code class="docutils literal notranslate"><span class="pre">boundary_volume_fraction</span></code> (default <code class="docutils literal notranslate"><span class="pre">1e-6</span></code>) of the fracture
+volume, which is removed from the fracture control volume so that
+the total volume is conserved. The helper cell is assigned the
+permeability <img class="math" src="_images/math/10394fb9a1e2539ad64521b5d93d822aa0775a36.png" alt="k_i"/> of its fracture. The boundary helper cell
+is added to ensure that a boundary cell is connected to the
+boundary.</p></li>
+<li><p><em>Helper-cell connection.</em> The helper cell is connected to the
+fracture control volume, whose pressure point <img class="math" src="_images/math/ab6382a541ca484335ab18b551b772cbf45517bb.png" alt="\mathbf{x}_i"/>
+is the centroid of the final (truncated) fracture polygon. Because
+the intersection coincides with the helper-cell pressure point, the
+computational face is placed at the midpoint of <img class="math" src="_images/math/45ed02c38429460aa0613c971ef12490b89d2a24.png" alt="\mathbf{p}_b"/>
+and <img class="math" src="_images/math/ab6382a541ca484335ab18b551b772cbf45517bb.png" alt="\mathbf{x}_i"/>. The two cells share the same permeability,
+so the face location does not affect the transmissibility. The
+connection area is <img class="math" src="_images/math/60a4899bc96ea4d916178a59c950404b52bb7cfc.png" alt="w\,b_i"/>, the intersection width times the
+fracture aperture.</p></li>
+<li><p><em>Boundary face.</em> The <code class="docutils literal notranslate"><span class="pre">.ex</span></code> face is offset by <code class="docutils literal notranslate"><span class="pre">boundary_shift</span></code>
+(<img class="math" src="_images/math/16cb1e006199f0853a2dc67ea814446a38beb54e.png" alt="\omega"/>, default 0.01) beyond <img class="math" src="_images/math/45ed02c38429460aa0613c971ef12490b89d2a24.png" alt="\mathbf{p}_b"/>, away
+from <img class="math" src="_images/math/ab6382a541ca484335ab18b551b772cbf45517bb.png" alt="\mathbf{x}_i"/>,</p>
+<div class="math">
+<p><img src="_images/math/2ad7667c4ab755ec373d21a58c067d4af862da1d.png" alt="\mathbf{p}_{ex} = \mathbf{x}_i + (1 + \omega)(\mathbf{p}_b - \mathbf{x}_i),"/></p>
+</div><p>so every boundary face lies outside the domain while every point of
+the <code class="docutils literal notranslate"><span class="pre">.uge</span></code> lies inside it. The distance from the helper cell to the
+boundary face is <img class="math" src="_images/math/27dd3018366f2c48715457009bf36055df8f2c13.png" alt="d = \omega \lVert \mathbf{p}_b - \mathbf{x}_i
+\rVert"/>, and the face area is <img class="math" src="_images/math/0b1d7c39aebfa5f74ecea3601fd46dfec71ab4e9.png" alt="A_{ex} = R\,d"/>, with
+<img class="math" src="_images/math/1ebe654cc7b8f2a0d8100aa5825cf2b9021adbbc.png" alt="R"/> = <code class="docutils literal notranslate"><span class="pre">boundary_area_per_dist</span></code> (default <code class="docutils literal notranslate"><span class="pre">1e-2</span></code> m). Every
+boundary face therefore has the same conductance per unit
+permeability, <img class="math" src="_images/math/017397a8740cd2223d319c388a61dd4ae6d5404f.png" alt="A_{ex}/d = R"/>, independent of the geometry.</p>
+</li>
 </ol>
-<p>The boundary face adds a resistance <img class="math" src="_images/math/02314789a57043d6acbadae8dc599de19d83b1b0.png" alt="1 / (k R)"/> in series with
-the fracture’s resistance from its center to the boundary,
-<img class="math" src="_images/math/8f28749ce439e8cffbfc3687bdf59e9e43168a55.png" alt="|P - X_1| / (k\,w\,b)"/>. In <code class="docutils literal notranslate"><span class="pre">examples/bigrafv_TPL</span></code> the ratio
-of the two has a median of 0.7 % and a maximum of 2.9 % over the 775
-boundary connections. It is small, but it is part of the model and
-adds to the uncorrected flow bias.</p>
-<p><code class="docutils literal notranslate"><span class="pre">check_graph_uge</span></code> checks before the <code class="docutils literal notranslate"><span class="pre">.uge</span></code> is written that every
-helper cell, cell center and <code class="docutils literal notranslate"><span class="pre">.uge</span></code> face point is inside the domain
-and every <code class="docutils literal notranslate"><span class="pre">.ex</span></code> face point is outside it.</p>
+<p>The boundary face adds a resistance <img class="math" src="_images/math/18a43082086294fef08876cb9268ede057564608.png" alt="1/(k_i R)"/> in series with
+the fracture resistance between the pressure point and the boundary,
+<img class="math" src="_images/math/320efaaf9e857702d8131246687213da5587e2c5.png" alt="\lVert \mathbf{p}_b - \mathbf{x}_i \rVert / (k_i\,w\,b_i)"/>. In
+<code class="docutils literal notranslate"><span class="pre">examples/bigrafv_TPL</span></code>, the ratio of the two resistances has a median
+of 0.7% and a maximum of 2.9% over 775 boundary connections. The
+contribution is small, but it is part of the reduced model and
+contributes to the uncorrected flow bias and therefore to
+<img class="math" src="_images/math/38d2a0c12371f8ce5c7e49dfdd5d0432a70c9171.png" alt="\alpha_0"/>.</p>
+<p>Before the <code class="docutils literal notranslate"><span class="pre">.uge</span></code> is written, <code class="xref py py-func docutils literal notranslate"><span class="pre">check_graph_uge()</span></code> verifies that
+every pressure point and computational face lies inside the domain and
+that every boundary face lies outside it.</p>
 <div class="admonition seealso">
 <p class="admonition-title">See also</p>
 <dl class="simple">
-<dt><code class="xref py py-obj docutils literal notranslate"><span class="pre">extract_graph_boundaries_from_dfn</span></code></dt><dd><p>Reads boundary rows from <code class="docutils literal notranslate"><span class="pre">intersection_list.dat</span></code>.</p>
+<dt><code class="xref py py-obj docutils literal notranslate"><span class="pre">extract_graph_boundaries_from_dfn</span></code></dt><dd><p>Reads the boundary intersections.</p>
 </dd>
-<dt><code class="xref py py-obj docutils literal notranslate"><span class="pre">convert_graph_to_data_frames</span></code></dt><dd><p>Builds the cell and connection tables.</p>
+<dt><code class="xref py py-obj docutils literal notranslate"><span class="pre">convert_graph_to_data_frames</span></code></dt><dd><p>Constructs the control-volume and connection tables.</p>
 </dd>
-<dt><code class="xref py py-obj docutils literal notranslate"><span class="pre">compute_graph_to_pflotran_geometries</span></code></dt><dd><p>Computes PFLOTRAN face points and areas.</p>
+<dt><code class="xref py py-obj docutils literal notranslate"><span class="pre">compute_graph_to_pflotran_geometries</span></code></dt><dd><p>Computes the face locations and connection areas.</p>
 </dd>
 <dt><code class="xref py py-obj docutils literal notranslate"><span class="pre">write_boundary_ex</span></code></dt><dd><p>Writes one <code class="docutils literal notranslate"><span class="pre">.ex</span></code> file per domain face.</p>
 </dd>
-<dt><code class="xref py py-obj docutils literal notranslate"><span class="pre">check_graph_uge</span></code></dt><dd><p>Checks the tables before the UGE file is written.</p>
+<dt><code class="xref py py-obj docutils literal notranslate"><span class="pre">check_graph_uge</span></code></dt><dd><p>Verifies the tables before the UGE file is written.</p>
 </dd>
 <dt><code class="xref py py-obj docutils literal notranslate"><span class="pre">write_graph_uge</span></code></dt><dd><p>Writes the PFLOTRAN UGE file.</p>
 </dd>
-<dt><code class="xref py py-obj docutils literal notranslate"><span class="pre">dump_h5_file_for_graph_perm</span></code></dt><dd><p>Writes cell permeabilities to HDF5.</p>
+<dt><code class="xref py py-obj docutils literal notranslate"><span class="pre">dump_h5_file_for_graph_perm</span></code></dt><dd><p>Writes the control-volume permeabilities.</p>
 </dd>
 </dl>
 </div>
@@ -771,22 +772,24 @@ and every <code class="docutils literal notranslate"><span class="pre">.ex</span
 <dl class="py function" id="module-pydfnworks.dfnGraph.bigrafv.extract_graph_boundaries_from_dfn">
 <dt class="sig sig-object py" id="pydfnworks.dfnGraph.bigrafv.extract_graph_boundaries_from_dfn.parse_boundary_ex">
 <span class="sig-name descname"><span class="pre">parse_boundary_ex</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">self</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">G</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">intersection_list_path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/pydfnworks/dfnGraph/bigrafv/extract_graph_boundaries_from_dfn.html#parse_boundary_ex"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pydfnworks.dfnGraph.bigrafv.extract_graph_boundaries_from_dfn.parse_boundary_ex" title="Link to this definition"></a></dt>
-<dd><p>Read <code class="docutils literal notranslate"><span class="pre">intersection_list.dat</span></code> and return its boundary rows.</p>
-<p>A boundary row joins one domain face (negative id <code class="docutils literal notranslate"><span class="pre">-1</span></code> to <code class="docutils literal notranslate"><span class="pre">-6</span></code>) to
-one fracture (positive id).</p>
+<dd><p>Read the boundary intersections from <code class="docutils literal notranslate"><span class="pre">intersection_list.dat</span></code>.</p>
+<p>A boundary intersection joins one fracture (positive id) to one domain
+face (negative id, <code class="docutils literal notranslate"><span class="pre">-1</span></code> to <code class="docutils literal notranslate"><span class="pre">-6</span></code>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>self</strong> (<em>object</em>) – DFN Class.</p></li>
-<li><p><strong>G</strong> (<em>networkx.Graph</em>) – Bipartite graph of the DFN. Not used; kept so all BiGraFV
-functions take the same arguments.</p></li>
+<li><p><strong>G</strong> (<em>networkx.Graph</em>) – Bipartite graph of the DFN. Not used; retained so that all BiGraFV
+functions share the same arguments.</p></li>
 <li><p><strong>intersection_list_path</strong> (<em>str</em>) – Path to the dfnWorks <code class="docutils literal notranslate"><span class="pre">intersection_list.dat</span></code> file. Each line is
-<code class="docutils literal notranslate"><span class="pre">f1</span> <span class="pre">f2</span> <span class="pre">x</span> <span class="pre">y</span> <span class="pre">z</span> <span class="pre">length</span></code>, whitespace separated.</p></li>
+<code class="docutils literal notranslate"><span class="pre">f1</span> <span class="pre">f2</span> <span class="pre">x</span> <span class="pre">y</span> <span class="pre">z</span> <span class="pre">length</span></code>, separated by whitespace.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Boundary table with columns <code class="docutils literal notranslate"><span class="pre">neg_id</span></code>, <code class="docutils literal notranslate"><span class="pre">id</span></code>, <code class="docutils literal notranslate"><span class="pre">x</span></code>, <code class="docutils literal notranslate"><span class="pre">y</span></code>, <code class="docutils literal notranslate"><span class="pre">z</span></code>
-and <code class="docutils literal notranslate"><span class="pre">length</span></code>, where <code class="docutils literal notranslate"><span class="pre">id</span></code> is the fracture id.</p>
+<dd class="field-even"><p>Boundary intersection table with columns <code class="docutils literal notranslate"><span class="pre">neg_id</span></code>, <code class="docutils literal notranslate"><span class="pre">id</span></code>, <code class="docutils literal notranslate"><span class="pre">x</span></code>,
+<code class="docutils literal notranslate"><span class="pre">y</span></code>, <code class="docutils literal notranslate"><span class="pre">z</span></code>, and <code class="docutils literal notranslate"><span class="pre">length</span></code>, where <code class="docutils literal notranslate"><span class="pre">id</span></code> is the fracture id,
+<code class="docutils literal notranslate"><span class="pre">(x,</span> <span class="pre">y,</span> <span class="pre">z)</span></code> is the boundary point, and <code class="docutils literal notranslate"><span class="pre">length</span></code> is the
+intersection width.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>pandas.DataFrame</p>
@@ -821,31 +824,31 @@ and <code class="docutils literal notranslate"><span class="pre">length</span></
 </tr>
 </tbody>
 </table>
-<p>Empty lines, the <code class="docutils literal notranslate"><span class="pre">f1</span></code> header line, lines with fewer than six fields
-and lines that are not numeric are skipped.</p>
+<p>Empty lines, the <code class="docutils literal notranslate"><span class="pre">f1</span></code> header line, lines with fewer than six fields,
+and non-numeric lines are skipped.</p>
 </dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="pydfnworks.dfnGraph.bigrafv.extract_graph_boundaries_from_dfn.extract_graph_boundaries_from_dfn">
 <span class="sig-name descname"><span class="pre">extract_graph_boundaries_from_dfn</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">self</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">G</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">intersection_list_path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'./dfnGen_output/intersection_list.dat'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">selected_boundary_ids</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/pydfnworks/dfnGraph/bigrafv/extract_graph_boundaries_from_dfn.html#extract_graph_boundaries_from_dfn"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pydfnworks.dfnGraph.bigrafv.extract_graph_boundaries_from_dfn.extract_graph_boundaries_from_dfn" title="Link to this definition"></a></dt>
-<dd><p>Read the boundary connections from a dfnWorks intersection list.</p>
-<p>Calls <a class="reference internal" href="#pydfnworks.dfnGraph.bigrafv.extract_graph_boundaries_from_dfn.parse_boundary_ex" title="pydfnworks.dfnGraph.bigrafv.extract_graph_boundaries_from_dfn.parse_boundary_ex"><code class="xref py py-func docutils literal notranslate"><span class="pre">parse_boundary_ex()</span></code></a>, then keeps only the faces in
-<code class="docutils literal notranslate"><span class="pre">selected_boundary_ids</span></code> if it is given.</p>
+<dd><p>Read the boundary intersections from a dfnWorks intersection list.</p>
+<p>Calls <a class="reference internal" href="#pydfnworks.dfnGraph.bigrafv.extract_graph_boundaries_from_dfn.parse_boundary_ex" title="pydfnworks.dfnGraph.bigrafv.extract_graph_boundaries_from_dfn.parse_boundary_ex"><code class="xref py py-func docutils literal notranslate"><span class="pre">parse_boundary_ex()</span></code></a> and, if <code class="docutils literal notranslate"><span class="pre">selected_boundary_ids</span></code> is
+given, retains only the intersections on those faces.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>self</strong> (<em>object</em>) – DFN Class.</p></li>
 <li><p><strong>G</strong> (<em>networkx.Graph</em>) – Bipartite graph of the DFN.</p></li>
-<li><p><strong>intersection_list_path</strong> (<em>str</em><em>, </em><em>optional</em>) – Path to the dfnWorks <code class="docutils literal notranslate"><span class="pre">intersection_list.dat</span></code> file.
-Default is <code class="docutils literal notranslate"><span class="pre">&quot;./dfnGen_output/intersection_list.dat&quot;</span></code>.</p></li>
-<li><p><strong>selected_boundary_ids</strong> (<em>list</em><em> of </em><em>int</em><em> or </em><em>None</em><em>, </em><em>optional</em>) – Boundary face ids to keep, e.g. <code class="docutils literal notranslate"><span class="pre">[-3,</span> <span class="pre">-5]</span></code> for the left and
-right faces only. If <code class="docutils literal notranslate"><span class="pre">None</span></code>, all six faces are kept.
-Default is <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></li>
+<li><p><strong>intersection_list_path</strong> (<em>str</em><em>, </em><em>optional</em>) – Path to the dfnWorks <code class="docutils literal notranslate"><span class="pre">intersection_list.dat</span></code> file. Default is
+<code class="docutils literal notranslate"><span class="pre">&quot;./dfnGen_output/intersection_list.dat&quot;</span></code>.</p></li>
+<li><p><strong>selected_boundary_ids</strong> (<em>list</em><em> of </em><em>int</em><em> or </em><em>None</em><em>, </em><em>optional</em>) – Boundary face ids to retain, e.g., <code class="docutils literal notranslate"><span class="pre">[-3,</span> <span class="pre">-5]</span></code> for the left and
+right faces. If <code class="docutils literal notranslate"><span class="pre">None</span></code>, all six faces are retained. Default is
+<code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Boundary table with columns <code class="docutils literal notranslate"><span class="pre">neg_id</span></code>, <code class="docutils literal notranslate"><span class="pre">id</span></code>, <code class="docutils literal notranslate"><span class="pre">x</span></code>, <code class="docutils literal notranslate"><span class="pre">y</span></code>, <code class="docutils literal notranslate"><span class="pre">z</span></code>
-and <code class="docutils literal notranslate"><span class="pre">length</span></code>.</p>
+<dd class="field-even"><p>Boundary intersection table with columns <code class="docutils literal notranslate"><span class="pre">neg_id</span></code>, <code class="docutils literal notranslate"><span class="pre">id</span></code>, <code class="docutils literal notranslate"><span class="pre">x</span></code>,
+<code class="docutils literal notranslate"><span class="pre">y</span></code>, <code class="docutils literal notranslate"><span class="pre">z</span></code>, and <code class="docutils literal notranslate"><span class="pre">length</span></code>.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>pandas.DataFrame</p>
@@ -854,7 +857,7 @@ and <code class="docutils literal notranslate"><span class="pre">length</span></
 <div class="admonition seealso">
 <p class="admonition-title">See also</p>
 <dl class="simple">
-<dt><a class="reference internal" href="#pydfnworks.dfnGraph.bigrafv.extract_graph_boundaries_from_dfn.parse_boundary_ex" title="pydfnworks.dfnGraph.bigrafv.extract_graph_boundaries_from_dfn.parse_boundary_ex"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_boundary_ex</span></code></a></dt><dd><p>Low-level parser for <code class="docutils literal notranslate"><span class="pre">intersection_list.dat</span></code>.</p>
+<dt><a class="reference internal" href="#pydfnworks.dfnGraph.bigrafv.extract_graph_boundaries_from_dfn.parse_boundary_ex" title="pydfnworks.dfnGraph.bigrafv.extract_graph_boundaries_from_dfn.parse_boundary_ex"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_boundary_ex</span></code></a></dt><dd><p>Parser for <code class="docutils literal notranslate"><span class="pre">intersection_list.dat</span></code>.</p>
 </dd>
 </dl>
 </div>
@@ -863,75 +866,80 @@ and <code class="docutils literal notranslate"><span class="pre">length</span></
 <dl class="py function" id="module-pydfnworks.dfnGraph.bigrafv.graph_uge">
 <dt class="sig sig-object py" id="pydfnworks.dfnGraph.bigrafv.graph_uge.make_connection_data_frame">
 <span class="sig-name descname"><span class="pre">make_connection_data_frame</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">self</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">G</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/pydfnworks/dfnGraph/bigrafv/graph_uge.html#make_connection_data_frame"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pydfnworks.dfnGraph.bigrafv.graph_uge.make_connection_data_frame" title="Link to this definition"></a></dt>
-<dd><p>Build the internal connection table from the bipartite graph.</p>
-<p>Each intersection node with exactly two fracture neighbours (and no
-source or target neighbour) becomes one connection. The connection
-aperture <img class="math" src="_images/math/de6a00a4b3291d345898100bc190aec126f3506f.png" alt="b_A"/> is chosen so that a PFLOTRAN connection with
-permeability <img class="math" src="_images/math/e400f593af5f48df6fe1bd3adf6619cc4d627fe5.png" alt="k = b^2/12"/> has the same cubic-law hydraulic
-resistance as the two fracture segments it replaces:</p>
+<dd><p>Construct the interior connection table from the bipartite graph.</p>
+<p>Each fracture-intersection vertex adjacent to exactly two fracture
+vertices (and to neither the source nor the target vertex) defines one
+connection <img class="math" src="_images/math/f960cd538c56b4a33c5b63dc19f706b828cc220c.png" alt="\sigma_{ij}"/>. An effective connection aperture
+<img class="math" src="_images/math/993fd1346777961ca6ea933f3c739893fb738af9.png" alt="b_{A,ij}"/> is defined such that the finite-volume connection
+reproduces the hydraulic resistance of the two original fracture-side
+segments under the parallel-plate relation <img class="math" src="_images/math/e400f593af5f48df6fe1bd3adf6619cc4d627fe5.png" alt="k = b^2/12"/>,</p>
 <div class="math">
-<p><img src="_images/math/1f6434de1143a116c39632bf70e894b9134ed53a.png" alt="b_A = \frac{l_1/b_1^2 + l_2/b_2^2}{l_1/b_1^3 + l_2/b_2^3},
-\qquad A = w \, b_A"/></p>
-</div><p>where <img class="math" src="_images/math/c10c50f34b2313c547f262ebdab95262706f90fd.png" alt="b_1, b_2"/> are the fracture apertures, <img class="math" src="_images/math/644a8995cce21b689a11112f5abe2ef09c240e7b.png" alt="l_1, l_2"/> are
-the distances from each fracture center to the intersection point, and
-<img class="math" src="_images/math/cc87ee665749db882f94e0d3707eb23e39638650.png" alt="w"/> is the intersection length.</p>
+<p><img src="_images/math/3ac98c1d3610c16f407d8421f5d46b4e1ce75328.png" alt="b_{A,ij} = \frac{\ell_i/b_i^2 + \ell_j/b_j^2}{\ell_i/b_i^3 + \ell_j/b_j^3},
+\qquad A_{ij} = b_{A,ij}\, w_{ij},"/></p>
+</div><p>where <img class="math" src="_images/math/7f5dd17f04daee06d4c2d26a6bdf6bdc4a04876f.png" alt="b_i"/> and <img class="math" src="_images/math/658fd38be4a194ac64066079fe20a5e468c9e1c7.png" alt="b_j"/> are the fracture apertures,
+<img class="math" src="_images/math/0febc966750f1a40503a27cb3b8fc96a426e57cf.png" alt="\ell_i"/> and <img class="math" src="_images/math/fa7eed9e9d2d6cf0903f2208a2d5e2f1dffbf6e5.png" alt="\ell_j"/> are the distances from the pressure
+points to the physical intersection <img class="math" src="_images/math/47e460adb88630d2cb73862e93948127707f418a.png" alt="\mathbf{g}_{ij}"/>, and
+<img class="math" src="_images/math/b17690fc896faa8d151aa4a2dd8d2fd16a34b439.png" alt="w_{ij}"/> is the intersection width.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>self</strong> (<em>object</em>) – DFN Class.</p></li>
-<li><p><strong>G</strong> (<em>networkx.Graph</em>) – Bipartite graph of the DFN. Fracture nodes need <code class="docutils literal notranslate"><span class="pre">aperture</span></code> and
-<code class="docutils literal notranslate"><span class="pre">center</span></code> attributes (<code class="docutils literal notranslate"><span class="pre">center</span></code> is set by
-<a class="reference internal" href="#pydfnworks.dfnGraph.bigrafv.graph_uge.make_cell_data_frame" title="pydfnworks.dfnGraph.bigrafv.graph_uge.make_cell_data_frame"><code class="xref py py-func docutils literal notranslate"><span class="pre">make_cell_data_frame()</span></code></a>). Intersection nodes need <code class="docutils literal notranslate"><span class="pre">x</span></code>,
-<code class="docutils literal notranslate"><span class="pre">y</span></code>, <code class="docutils literal notranslate"><span class="pre">z</span></code> and <code class="docutils literal notranslate"><span class="pre">length</span></code> attributes.</p></li>
+<li><p><strong>G</strong> (<em>networkx.Graph</em>) – Bipartite graph of the DFN. Fracture vertices require the
+<code class="docutils literal notranslate"><span class="pre">aperture</span></code> and <code class="docutils literal notranslate"><span class="pre">center</span></code> attributes (<code class="docutils literal notranslate"><span class="pre">center</span></code> is set by
+<a class="reference internal" href="#pydfnworks.dfnGraph.bigrafv.graph_uge.make_cell_data_frame" title="pydfnworks.dfnGraph.bigrafv.graph_uge.make_cell_data_frame"><code class="xref py py-func docutils literal notranslate"><span class="pre">make_cell_data_frame()</span></code></a>). Intersection vertices require the
+<code class="docutils literal notranslate"><span class="pre">x</span></code>, <code class="docutils literal notranslate"><span class="pre">y</span></code>, <code class="docutils literal notranslate"><span class="pre">z</span></code>, and <code class="docutils literal notranslate"><span class="pre">length</span></code> attributes.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Connection table with columns <code class="docutils literal notranslate"><span class="pre">i</span></code>, <code class="docutils literal notranslate"><span class="pre">j</span></code>, <code class="docutils literal notranslate"><span class="pre">xc</span></code>, <code class="docutils literal notranslate"><span class="pre">yc</span></code>, <code class="docutils literal notranslate"><span class="pre">zc</span></code>
-and <code class="docutils literal notranslate"><span class="pre">area</span></code>, where <code class="docutils literal notranslate"><span class="pre">(xc,</span> <span class="pre">yc,</span> <span class="pre">zc)</span></code> is the intersection point.</p>
+<dd class="field-even"><p>Connection table with columns <code class="docutils literal notranslate"><span class="pre">i</span></code>, <code class="docutils literal notranslate"><span class="pre">j</span></code>, <code class="docutils literal notranslate"><span class="pre">xc</span></code>, <code class="docutils literal notranslate"><span class="pre">yc</span></code>, <code class="docutils literal notranslate"><span class="pre">zc</span></code>,
+and <code class="docutils literal notranslate"><span class="pre">area</span></code>, where <code class="docutils literal notranslate"><span class="pre">(xc,</span> <span class="pre">yc,</span> <span class="pre">zc)</span></code> is the physical intersection
+<img class="math" src="_images/math/47e460adb88630d2cb73862e93948127707f418a.png" alt="\mathbf{g}_{ij}"/> and <code class="docutils literal notranslate"><span class="pre">area</span></code> is <img class="math" src="_images/math/f0ae456df40291bb45cbd97cb622153b7a01d6b6.png" alt="A_{ij}"/>.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>pandas.DataFrame</p>
 </dd>
 </dl>
 <p class="rubric">Notes</p>
-<p>The connection area is also stored on the graph as
-<code class="docutils literal notranslate"><span class="pre">G.nodes[u]['area']</span></code> for each intersection node <code class="docutils literal notranslate"><span class="pre">u</span></code>.</p>
-<p>Logs an error and exits if <a class="reference internal" href="#pydfnworks.dfnGraph.bigrafv.graph_uge.make_cell_data_frame" title="pydfnworks.dfnGraph.bigrafv.graph_uge.make_cell_data_frame"><code class="xref py py-func docutils literal notranslate"><span class="pre">make_cell_data_frame()</span></code></a> has not been
-run first (fracture nodes have no <code class="docutils literal notranslate"><span class="pre">center</span></code>), or if <img class="math" src="_images/math/de6a00a4b3291d345898100bc190aec126f3506f.png" alt="b_A"/> would
-divide by zero (both distances are zero or an aperture is zero).</p>
+<p>The effective hydraulic area is also stored on the graph as
+<code class="docutils literal notranslate"><span class="pre">G.nodes[u]['area']</span></code> for each intersection vertex <code class="docutils literal notranslate"><span class="pre">u</span></code>.</p>
+<p>The run terminates with an error if <a class="reference internal" href="#pydfnworks.dfnGraph.bigrafv.graph_uge.make_cell_data_frame" title="pydfnworks.dfnGraph.bigrafv.graph_uge.make_cell_data_frame"><code class="xref py py-func docutils literal notranslate"><span class="pre">make_cell_data_frame()</span></code></a> has not
+been called (the fracture vertices have no <code class="docutils literal notranslate"><span class="pre">center</span></code>), if an aperture
+is zero or negative, or if <img class="math" src="_images/math/993fd1346777961ca6ea933f3c739893fb738af9.png" alt="b_{A,ij}"/> is undefined because both
+pressure points coincide with the intersection
+(<img class="math" src="_images/math/6d7ec1e729fb1799a4df1d1f969ad21d53907571.png" alt="\ell_i = \ell_j = 0"/>).</p>
 </dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="pydfnworks.dfnGraph.bigrafv.graph_uge.add_boundary_nodes_as_conns">
 <span class="sig-name descname"><span class="pre">add_boundary_nodes_as_conns</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">self</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">G</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">altered_cells_df</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">conns_df</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">boundaries_df</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/pydfnworks/dfnGraph/bigrafv/graph_uge.html#add_boundary_nodes_as_conns"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pydfnworks.dfnGraph.bigrafv.graph_uge.add_boundary_nodes_as_conns" title="Link to this definition"></a></dt>
-<dd><p>Append boundary connections to the internal connection table.</p>
-<p>Each boundary row connects a helper cell from
-<a class="reference internal" href="#pydfnworks.dfnGraph.bigrafv.graph_uge.add_boundary_nodes_as_cells" title="pydfnworks.dfnGraph.bigrafv.graph_uge.add_boundary_nodes_as_cells"><code class="xref py py-func docutils literal notranslate"><span class="pre">add_boundary_nodes_as_cells()</span></code></a> to its parent fracture cell. The
-graph node of the connection is the boundary point, which is also the
-helper cell center, so <code class="xref py py-func docutils literal notranslate"><span class="pre">compute_graph_to_pflotran_geometries()</span></code>
-places the face point at the midpoint between the helper cell and the
-fracture center. The helper cell has its parent fracture’s
-permeability, so the face position does not change the flow. The
-connection area is the boundary intersection length times the fracture
-aperture.</p>
+<dd><p>Append the boundary connections to the interior connection table.</p>
+<p>Each boundary intersection connects a boundary helper cell from
+<a class="reference internal" href="#pydfnworks.dfnGraph.bigrafv.graph_uge.add_boundary_nodes_as_cells" title="pydfnworks.dfnGraph.bigrafv.graph_uge.add_boundary_nodes_as_cells"><code class="xref py py-func docutils literal notranslate"><span class="pre">add_boundary_nodes_as_cells()</span></code></a> to its fracture control volume. The
+intersection coincides with the helper-cell pressure point, so
+<code class="xref py py-func docutils literal notranslate"><span class="pre">compute_graph_to_pflotran_geometries()</span></code> places the computational
+face at the midpoint of the two pressure points. The helper cell has
+the permeability of its fracture, so the face location does not affect
+the transmissibility. The connection area is the intersection width
+times the fracture aperture, <img class="math" src="_images/math/60a4899bc96ea4d916178a59c950404b52bb7cfc.png" alt="w\,b_i"/>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>self</strong> (<em>object</em>) – DFN Class.</p></li>
-<li><p><strong>G</strong> (<em>networkx.Graph</em>) – Bipartite graph of the DFN. Fracture nodes need an <code class="docutils literal notranslate"><span class="pre">aperture</span></code>
-attribute.</p></li>
-<li><p><strong>altered_cells_df</strong> (<em>pandas.DataFrame</em>) – Cell table with fracture cells and boundary helper cells, from
-<a class="reference internal" href="#pydfnworks.dfnGraph.bigrafv.graph_uge.add_boundary_nodes_as_cells" title="pydfnworks.dfnGraph.bigrafv.graph_uge.add_boundary_nodes_as_cells"><code class="xref py py-func docutils literal notranslate"><span class="pre">add_boundary_nodes_as_cells()</span></code></a>. Helper cells have
-<code class="docutils literal notranslate"><span class="pre">row_type</span> <span class="pre">==</span> <span class="pre">&quot;boundary&quot;</span></code>.</p></li>
-<li><p><strong>conns_df</strong> (<em>pandas.DataFrame</em>) – Internal connection table from <a class="reference internal" href="#pydfnworks.dfnGraph.bigrafv.graph_uge.make_connection_data_frame" title="pydfnworks.dfnGraph.bigrafv.graph_uge.make_connection_data_frame"><code class="xref py py-func docutils literal notranslate"><span class="pre">make_connection_data_frame()</span></code></a>.</p></li>
-<li><p><strong>boundaries_df</strong> (<em>pandas.DataFrame</em>) – Boundary table from <code class="xref py py-func docutils literal notranslate"><span class="pre">extract_graph_boundaries_from_dfn()</span></code>, with
-columns <code class="docutils literal notranslate"><span class="pre">neg_id</span></code>, <code class="docutils literal notranslate"><span class="pre">id</span></code>, <code class="docutils literal notranslate"><span class="pre">x</span></code>, <code class="docutils literal notranslate"><span class="pre">y</span></code>, <code class="docutils literal notranslate"><span class="pre">z</span></code> and <code class="docutils literal notranslate"><span class="pre">length</span></code>.</p></li>
+<li><p><strong>G</strong> (<em>networkx.Graph</em>) – Bipartite graph of the DFN. Fracture vertices require the
+<code class="docutils literal notranslate"><span class="pre">aperture</span></code> attribute.</p></li>
+<li><p><strong>altered_cells_df</strong> (<em>pandas.DataFrame</em>) – Control-volume table with the fracture control volumes and the
+boundary helper cells, from <a class="reference internal" href="#pydfnworks.dfnGraph.bigrafv.graph_uge.add_boundary_nodes_as_cells" title="pydfnworks.dfnGraph.bigrafv.graph_uge.add_boundary_nodes_as_cells"><code class="xref py py-func docutils literal notranslate"><span class="pre">add_boundary_nodes_as_cells()</span></code></a>.
+Helper cells have <code class="docutils literal notranslate"><span class="pre">row_type</span> <span class="pre">==</span> <span class="pre">&quot;boundary&quot;</span></code>.</p></li>
+<li><p><strong>conns_df</strong> (<em>pandas.DataFrame</em>) – Interior connection table from <a class="reference internal" href="#pydfnworks.dfnGraph.bigrafv.graph_uge.make_connection_data_frame" title="pydfnworks.dfnGraph.bigrafv.graph_uge.make_connection_data_frame"><code class="xref py py-func docutils literal notranslate"><span class="pre">make_connection_data_frame()</span></code></a>.</p></li>
+<li><p><strong>boundaries_df</strong> (<em>pandas.DataFrame</em>) – Boundary intersection table from
+<code class="xref py py-func docutils literal notranslate"><span class="pre">extract_graph_boundaries_from_dfn()</span></code>, with columns <code class="docutils literal notranslate"><span class="pre">neg_id</span></code>,
+<code class="docutils literal notranslate"><span class="pre">id</span></code>, <code class="docutils literal notranslate"><span class="pre">x</span></code>, <code class="docutils literal notranslate"><span class="pre">y</span></code>, <code class="docutils literal notranslate"><span class="pre">z</span></code>, and <code class="docutils literal notranslate"><span class="pre">length</span></code>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Connection table with the internal connections followed by the
-boundary connections. Columns are <code class="docutils literal notranslate"><span class="pre">i</span></code>, <code class="docutils literal notranslate"><span class="pre">j</span></code>, <code class="docutils literal notranslate"><span class="pre">xc</span></code>, <code class="docutils literal notranslate"><span class="pre">yc</span></code>,
-<code class="docutils literal notranslate"><span class="pre">zc</span></code> and <code class="docutils literal notranslate"><span class="pre">area</span></code>.</p>
+<dd class="field-even"><p>Connection table with the interior connections followed by the
+boundary connections, with columns <code class="docutils literal notranslate"><span class="pre">i</span></code>, <code class="docutils literal notranslate"><span class="pre">j</span></code>, <code class="docutils literal notranslate"><span class="pre">xc</span></code>, <code class="docutils literal notranslate"><span class="pre">yc</span></code>,
+<code class="docutils literal notranslate"><span class="pre">zc</span></code>, and <code class="docutils literal notranslate"><span class="pre">area</span></code>.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>pandas.DataFrame</p>
@@ -942,23 +950,26 @@ boundary connections. Columns are <code class="docutils literal notranslate"><sp
 <dl class="py function">
 <dt class="sig sig-object py" id="pydfnworks.dfnGraph.bigrafv.graph_uge.make_cell_data_frame">
 <span class="sig-name descname"><span class="pre">make_cell_data_frame</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">self</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">G</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/pydfnworks/dfnGraph/bigrafv/graph_uge.html#make_cell_data_frame"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pydfnworks.dfnGraph.bigrafv.graph_uge.make_cell_data_frame" title="Link to this definition"></a></dt>
-<dd><p>Build the fracture cell table, one cell per fracture.</p>
-<p>The cell volume is fracture surface area times aperture, and the cell
-center is the area-weighted centroid of the fracture’s final
-(truncated) polygon. Both are also stored on the graph as
-<code class="docutils literal notranslate"><span class="pre">G.nodes[i]['volume']</span></code> and <code class="docutils literal notranslate"><span class="pre">G.nodes[i]['center']</span></code>.</p>
+<dd><p>Construct the fracture control-volume table, with one control volume
+per fracture.</p>
+<p>The control-volume size is the fracture surface area times the
+aperture, and the pressure point <img class="math" src="_images/math/ab6382a541ca484335ab18b551b772cbf45517bb.png" alt="\mathbf{x}_i"/> is the
+area-weighted centroid of the final (truncated) fracture polygon. Both
+are also stored on the graph as <code class="docutils literal notranslate"><span class="pre">G.nodes[i]['volume']</span></code> and
+<code class="docutils literal notranslate"><span class="pre">G.nodes[i]['center']</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>self</strong> (<em>object</em>) – DFN Class. <code class="docutils literal notranslate"><span class="pre">surface_area</span></code>, <code class="docutils literal notranslate"><span class="pre">aperture</span></code>, <code class="docutils literal notranslate"><span class="pre">polygons</span></code> and
-<code class="docutils literal notranslate"><span class="pre">num_frac</span></code> must be set. <code class="docutils literal notranslate"><span class="pre">polygons</span></code> is read from
-<code class="docutils literal notranslate"><span class="pre">dfnGen_output/polygons.dat</span></code> if it is not loaded.</p></li>
+<li><p><strong>self</strong> (<em>object</em>) – DFN Class. <code class="docutils literal notranslate"><span class="pre">surface_area</span></code>, <code class="docutils literal notranslate"><span class="pre">aperture</span></code>, <code class="docutils literal notranslate"><span class="pre">polygons</span></code>, and
+<code class="docutils literal notranslate"><span class="pre">num_frac</span></code> must be set. If <code class="docutils literal notranslate"><span class="pre">polygons</span></code> is not loaded, it is read
+from <code class="docutils literal notranslate"><span class="pre">dfnGen_output/polygons.dat</span></code>.</p></li>
 <li><p><strong>G</strong> (<em>networkx.Graph</em>) – Bipartite graph of the DFN. Fracture <code class="docutils literal notranslate"><span class="pre">i</span></code> (1-based) must be the
-node <code class="docutils literal notranslate"><span class="pre">G.nodes[i]</span></code>.</p></li>
+vertex <code class="docutils literal notranslate"><span class="pre">G.nodes[i]</span></code>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Cell table with columns <code class="docutils literal notranslate"><span class="pre">id</span></code>, <code class="docutils literal notranslate"><span class="pre">x</span></code>, <code class="docutils literal notranslate"><span class="pre">y</span></code>, <code class="docutils literal notranslate"><span class="pre">z</span></code> and <code class="docutils literal notranslate"><span class="pre">volume</span></code>.</p>
+<dd class="field-even"><p>Control-volume table with columns <code class="docutils literal notranslate"><span class="pre">id</span></code>, <code class="docutils literal notranslate"><span class="pre">x</span></code>, <code class="docutils literal notranslate"><span class="pre">y</span></code>, <code class="docutils literal notranslate"><span class="pre">z</span></code>, and
+<code class="docutils literal notranslate"><span class="pre">volume</span></code>.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>pandas.DataFrame</p>
@@ -968,60 +979,66 @@ node <code class="docutils literal notranslate"><span class="pre">G.nodes[i]</sp
 <p>This function sets <code class="docutils literal notranslate"><span class="pre">self.volume</span></code> on the DFN object.</p>
 <p>The pre-truncation fracture center (<code class="docutils literal notranslate"><span class="pre">self.centers</span></code>, from
 <code class="docutils literal notranslate"><span class="pre">translations.dat</span></code>) is not used, because for a truncated fracture it
-can lie outside the fracture and the domain. The centroid of a
-truncated polygon is always inside the fracture and the domain, so
-boundary <code class="docutils literal notranslate"><span class="pre">.ex</span></code> faces always fall outside the domain. Logs an error
-and exits if a polygon has zero area.</p>
+can lie outside both the fracture and the domain. The centroid of a
+truncated polygon always lies inside the fracture and the domain, which
+satisfies the partition condition of a valid TPFA mesh and ensures that
+every boundary <code class="docutils literal notranslate"><span class="pre">.ex</span></code> face lies outside the domain. The run terminates
+with an error if a polygon has zero area.</p>
 </dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="pydfnworks.dfnGraph.bigrafv.graph_uge.add_boundary_nodes_as_cells">
 <span class="sig-name descname"><span class="pre">add_boundary_nodes_as_cells</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">self</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">G</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cells_df</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">boundaries_df</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">boundary_volume_fraction</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-06</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/pydfnworks/dfnGraph/bigrafv/graph_uge.html#add_boundary_nodes_as_cells"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pydfnworks.dfnGraph.bigrafv.graph_uge.add_boundary_nodes_as_cells" title="Link to this definition"></a></dt>
-<dd><p>Add one helper cell per boundary connection, keeping total volume fixed.</p>
-<p>Each helper cell gets <code class="docutils literal notranslate"><span class="pre">boundary_volume_fraction</span></code> times its parent
-cell’s original volume.
-The parent cell loses the same total, so the parent and its helper
-cells add up to the original volume.</p>
+<dd><p>Add one boundary helper cell per boundary intersection while
+conserving the total volume.</p>
+<p>Each helper cell receives a fraction <code class="docutils literal notranslate"><span class="pre">boundary_volume_fraction</span></code> of
+the original volume of its fracture control volume. The same total is
+removed from the fracture control volume, so the fracture and its
+helper cells sum to the original volume.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>self</strong> (<em>object</em>) – DFN Class.</p></li>
-<li><p><strong>G</strong> (<em>networkx.Graph</em>) – Bipartite graph of the DFN. Not used; kept so all BiGraFV
-functions take the same arguments.</p></li>
-<li><p><strong>cells_df</strong> (<em>pandas.DataFrame</em>) – Fracture cell table from <a class="reference internal" href="#pydfnworks.dfnGraph.bigrafv.graph_uge.make_cell_data_frame" title="pydfnworks.dfnGraph.bigrafv.graph_uge.make_cell_data_frame"><code class="xref py py-func docutils literal notranslate"><span class="pre">make_cell_data_frame()</span></code></a>.</p></li>
-<li><p><strong>boundaries_df</strong> (<em>pandas.DataFrame</em>) – Boundary table from <code class="xref py py-func docutils literal notranslate"><span class="pre">extract_graph_boundaries_from_dfn()</span></code>, with
-columns <code class="docutils literal notranslate"><span class="pre">neg_id</span></code>, <code class="docutils literal notranslate"><span class="pre">id</span></code>, <code class="docutils literal notranslate"><span class="pre">x</span></code>, <code class="docutils literal notranslate"><span class="pre">y</span></code>, <code class="docutils literal notranslate"><span class="pre">z</span></code> and <code class="docutils literal notranslate"><span class="pre">length</span></code>.</p></li>
-<li><p><strong>boundary_volume_fraction</strong> (<em>float</em><em>, </em><em>optional</em>) – Fraction of the parent cell’s original volume given to each helper
-cell. The parent keeps <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">-</span> <span class="pre">boundary_volume_fraction</span> <span class="pre">*</span> <span class="pre">n_boundary</span></code>
-of its volume.
+<li><p><strong>G</strong> (<em>networkx.Graph</em>) – Bipartite graph of the DFN. Not used; retained so that all BiGraFV
+functions share the same arguments.</p></li>
+<li><p><strong>cells_df</strong> (<em>pandas.DataFrame</em>) – Fracture control-volume table from <a class="reference internal" href="#pydfnworks.dfnGraph.bigrafv.graph_uge.make_cell_data_frame" title="pydfnworks.dfnGraph.bigrafv.graph_uge.make_cell_data_frame"><code class="xref py py-func docutils literal notranslate"><span class="pre">make_cell_data_frame()</span></code></a>.</p></li>
+<li><p><strong>boundaries_df</strong> (<em>pandas.DataFrame</em>) – Boundary intersection table from
+<code class="xref py py-func docutils literal notranslate"><span class="pre">extract_graph_boundaries_from_dfn()</span></code>, with columns <code class="docutils literal notranslate"><span class="pre">neg_id</span></code>,
+<code class="docutils literal notranslate"><span class="pre">id</span></code>, <code class="docutils literal notranslate"><span class="pre">x</span></code>, <code class="docutils literal notranslate"><span class="pre">y</span></code>, <code class="docutils literal notranslate"><span class="pre">z</span></code>, and <code class="docutils literal notranslate"><span class="pre">length</span></code>.</p></li>
+<li><p><strong>boundary_volume_fraction</strong> (<em>float</em><em>, </em><em>optional</em>) – Fraction of the original fracture volume assigned to each helper
+cell. The fracture control volume retains
+<code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">-</span> <span class="pre">boundary_volume_fraction</span> <span class="pre">*</span> <span class="pre">n_boundary</span></code> of its volume.
 Default is <code class="docutils literal notranslate"><span class="pre">1e-6</span></code>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Cell table with the fracture cells (reduced volumes) followed by the
-helper cells. Extra columns are <code class="docutils literal notranslate"><span class="pre">row_type</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;internal&quot;</span></code> or
-<code class="docutils literal notranslate"><span class="pre">&quot;boundary&quot;</span></code>), <code class="docutils literal notranslate"><span class="pre">parent_cell_id</span></code>, <code class="docutils literal notranslate"><span class="pre">boundary_index</span></code>, <code class="docutils literal notranslate"><span class="pre">neg_id</span></code>
-and <code class="docutils literal notranslate"><span class="pre">orig_length</span></code>. The <code class="docutils literal notranslate"><span class="pre">id</span></code> column is renumbered 1, 2, 3, …</p>
+<dd class="field-even"><p>Control-volume table with the fracture control volumes (reduced
+volumes) followed by the helper cells. The additional columns are
+<code class="docutils literal notranslate"><span class="pre">row_type</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;internal&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;boundary&quot;</span></code>), <code class="docutils literal notranslate"><span class="pre">parent_cell_id</span></code>,
+<code class="docutils literal notranslate"><span class="pre">boundary_index</span></code>, <code class="docutils literal notranslate"><span class="pre">neg_id</span></code>, and <code class="docutils literal notranslate"><span class="pre">orig_length</span></code>. The <code class="docutils literal notranslate"><span class="pre">id</span></code>
+column is renumbered 1, 2, 3, …</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>pandas.DataFrame</p>
 </dd>
 </dl>
 <p class="rubric">Notes</p>
-<p>Logs an error and exits if a parent cell would be left with zero or
-negative volume (<code class="docutils literal notranslate"><span class="pre">boundary_volume_fraction</span> <span class="pre">*</span> <span class="pre">n_boundary</span> <span class="pre">&gt;=</span> <span class="pre">1</span></code>), or if
-a parent cell and its helper cells do not add up to the original volume
+<p>The run terminates with an error if a fracture control volume would be
+left with zero or negative volume
+(<code class="docutils literal notranslate"><span class="pre">boundary_volume_fraction</span> <span class="pre">*</span> <span class="pre">n_boundary</span> <span class="pre">&gt;=</span> <span class="pre">1</span></code>), or if a fracture
+control volume and its helper cells do not sum to the original volume
 (absolute tolerance <code class="docutils literal notranslate"><span class="pre">1e-9</span></code>).</p>
 </dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="pydfnworks.dfnGraph.bigrafv.graph_uge.convert_graph_to_data_frames">
 <span class="sig-name descname"><span class="pre">convert_graph_to_data_frames</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">self</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">G</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">boundaries_df</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">boundary_volume_fraction</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-06</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/pydfnworks/dfnGraph/bigrafv/graph_uge.html#convert_graph_to_data_frames"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pydfnworks.dfnGraph.bigrafv.graph_uge.convert_graph_to_data_frames" title="Link to this definition"></a></dt>
-<dd><p>Build the PFLOTRAN cell and connection tables from the bipartite graph.</p>
-<p>Runs these steps in order:</p>
+<dd><p>Construct the control-volume and connection tables from the bipartite
+graph.</p>
+<p>The tables are constructed in the following order:</p>
 <ol class="arabic simple">
-<li><p>Fracture cells with <a class="reference internal" href="#pydfnworks.dfnGraph.bigrafv.graph_uge.make_cell_data_frame" title="pydfnworks.dfnGraph.bigrafv.graph_uge.make_cell_data_frame"><code class="xref py py-func docutils literal notranslate"><span class="pre">make_cell_data_frame()</span></code></a>.</p></li>
-<li><p>Internal connections with <a class="reference internal" href="#pydfnworks.dfnGraph.bigrafv.graph_uge.make_connection_data_frame" title="pydfnworks.dfnGraph.bigrafv.graph_uge.make_connection_data_frame"><code class="xref py py-func docutils literal notranslate"><span class="pre">make_connection_data_frame()</span></code></a>.</p></li>
+<li><p>Fracture control volumes with <a class="reference internal" href="#pydfnworks.dfnGraph.bigrafv.graph_uge.make_cell_data_frame" title="pydfnworks.dfnGraph.bigrafv.graph_uge.make_cell_data_frame"><code class="xref py py-func docutils literal notranslate"><span class="pre">make_cell_data_frame()</span></code></a>.</p></li>
+<li><p>Interior connections with <a class="reference internal" href="#pydfnworks.dfnGraph.bigrafv.graph_uge.make_connection_data_frame" title="pydfnworks.dfnGraph.bigrafv.graph_uge.make_connection_data_frame"><code class="xref py py-func docutils literal notranslate"><span class="pre">make_connection_data_frame()</span></code></a>.</p></li>
 <li><p>Boundary helper cells with <a class="reference internal" href="#pydfnworks.dfnGraph.bigrafv.graph_uge.add_boundary_nodes_as_cells" title="pydfnworks.dfnGraph.bigrafv.graph_uge.add_boundary_nodes_as_cells"><code class="xref py py-func docutils literal notranslate"><span class="pre">add_boundary_nodes_as_cells()</span></code></a>.</p></li>
 <li><p>Boundary connections with <a class="reference internal" href="#pydfnworks.dfnGraph.bigrafv.graph_uge.add_boundary_nodes_as_conns" title="pydfnworks.dfnGraph.bigrafv.graph_uge.add_boundary_nodes_as_conns"><code class="xref py py-func docutils literal notranslate"><span class="pre">add_boundary_nodes_as_conns()</span></code></a>.</p></li>
 </ol>
@@ -1030,15 +1047,15 @@ a parent cell and its helper cells do not add up to the original volume
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>self</strong> (<em>object</em>) – DFN Class.</p></li>
 <li><p><strong>G</strong> (<em>networkx.Graph</em>) – Bipartite graph of the DFN.</p></li>
-<li><p><strong>boundaries_df</strong> (<em>pandas.DataFrame</em>) – Boundary table from <code class="xref py py-func docutils literal notranslate"><span class="pre">extract_graph_boundaries_from_dfn()</span></code>.</p></li>
-<li><p><strong>boundary_volume_fraction</strong> (<em>float</em><em>, </em><em>optional</em>) – Passed to <a class="reference internal" href="#pydfnworks.dfnGraph.bigrafv.graph_uge.add_boundary_nodes_as_cells" title="pydfnworks.dfnGraph.bigrafv.graph_uge.add_boundary_nodes_as_cells"><code class="xref py py-func docutils literal notranslate"><span class="pre">add_boundary_nodes_as_cells()</span></code></a>.
-Default is <code class="docutils literal notranslate"><span class="pre">1e-6</span></code>.</p></li>
+<li><p><strong>boundaries_df</strong> (<em>pandas.DataFrame</em>) – Boundary intersection table from
+<code class="xref py py-func docutils literal notranslate"><span class="pre">extract_graph_boundaries_from_dfn()</span></code>.</p></li>
+<li><p><strong>boundary_volume_fraction</strong> (<em>float</em><em>, </em><em>optional</em>) – Passed to <a class="reference internal" href="#pydfnworks.dfnGraph.bigrafv.graph_uge.add_boundary_nodes_as_cells" title="pydfnworks.dfnGraph.bigrafv.graph_uge.add_boundary_nodes_as_cells"><code class="xref py py-func docutils literal notranslate"><span class="pre">add_boundary_nodes_as_cells()</span></code></a>. Default is <code class="docutils literal notranslate"><span class="pre">1e-6</span></code>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p><ul class="simple">
-<li><p><strong>altered_cells_df</strong> (<em>pandas.DataFrame</em>) – Cell table including the boundary helper cells.</p></li>
-<li><p><strong>conns_df_updated</strong> (<em>pandas.DataFrame</em>) – Connection table including the boundary connections.</p></li>
+<li><p><strong>altered_cells_df</strong> (<em>pandas.DataFrame</em>) – Control-volume table, including the boundary helper cells.</p></li>
+<li><p><strong>conns_df_updated</strong> (<em>pandas.DataFrame</em>) – Connection table, including the boundary connections.</p></li>
 </ul>
 </p>
 </dd>
@@ -1048,89 +1065,107 @@ Default is <code class="docutils literal notranslate"><span class="pre">1e-6</sp
 <dl class="py function" id="module-pydfnworks.dfnGraph.bigrafv.compute_graph_to_pflotran_geometries">
 <dt class="sig sig-object py" id="pydfnworks.dfnGraph.bigrafv.compute_graph_to_pflotran_geometries.compute_graph_to_pflotran_geometries">
 <span class="sig-name descname"><span class="pre">compute_graph_to_pflotran_geometries</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cells_df</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">conns_df</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">face_eps</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.05</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">geometry_tol</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-06</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/pydfnworks/dfnGraph/bigrafv/compute_graph_to_pflotran_geometries.html#compute_graph_to_pflotran_geometries"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pydfnworks.dfnGraph.bigrafv.compute_graph_to_pflotran_geometries.compute_graph_to_pflotran_geometries" title="Link to this definition"></a></dt>
-<dd><p>Compute the PFLOTRAN face point and face area for each connection.</p>
-<p>For each connection <code class="docutils literal notranslate"><span class="pre">i</span></code>-<code class="docutils literal notranslate"><span class="pre">j</span></code>, the graph node <code class="docutils literal notranslate"><span class="pre">gn</span></code> at
-<code class="docutils literal notranslate"><span class="pre">(xc,</span> <span class="pre">yc,</span> <span class="pre">zc)</span></code> is projected onto the segment <code class="docutils literal notranslate"><span class="pre">[Xi,</span> <span class="pre">Xj]</span></code> between the
-two cell centers. The face point <code class="docutils literal notranslate"><span class="pre">p</span></code> is placed as follows:</p>
-<ol class="arabic simple">
-<li><p><strong>Normal case</strong>: <code class="docutils literal notranslate"><span class="pre">p</span></code> is the orthogonal projection of <code class="docutils literal notranslate"><span class="pre">gn</span></code> onto
-<code class="docutils literal notranslate"><span class="pre">[Xi,</span> <span class="pre">Xj]</span></code>.</p></li>
-<li><p><strong>Colinear endpoint case</strong>: if <code class="docutils literal notranslate"><span class="pre">gn</span></code> sits on <code class="docutils literal notranslate"><span class="pre">Xi</span></code> or <code class="docutils literal notranslate"><span class="pre">Xj</span></code>
-(within tolerance) and is colinear with the segment, <code class="docutils literal notranslate"><span class="pre">p</span></code> is the
-midpoint of <code class="docutils literal notranslate"><span class="pre">[Xi,</span> <span class="pre">Xj]</span></code>.</p></li>
-<li><p><strong>Near-endpoint case</strong>: if the projection parameter <code class="docutils literal notranslate"><span class="pre">t</span></code> is within
-<code class="docutils literal notranslate"><span class="pre">face_eps</span></code> of either end (<code class="docutils literal notranslate"><span class="pre">t</span> <span class="pre">&lt;=</span> <span class="pre">face_eps</span></code> or <code class="docutils literal notranslate"><span class="pre">t</span> <span class="pre">&gt;=</span> <span class="pre">1</span> <span class="pre">-</span> <span class="pre">face_eps</span></code>),
-<code class="docutils literal notranslate"><span class="pre">p</span></code> is moved inward to <code class="docutils literal notranslate"><span class="pre">t</span> <span class="pre">=</span> <span class="pre">face_eps</span></code> or <code class="docutils literal notranslate"><span class="pre">t</span> <span class="pre">=</span> <span class="pre">1</span> <span class="pre">-</span> <span class="pre">face_eps</span></code>. A face
-point on a cell center makes PFLOTRAN fail with
-<code class="docutils literal notranslate"><span class="pre">&quot;Face</span> <span class="pre">...</span> <span class="pre">cannot</span> <span class="pre">be</span> <span class="pre">projected</span> <span class="pre">...&quot;</span></code>.</p></li>
-</ol>
-<p>The face area is scaled by the ratio of the straight-line distance
-between the cell centers to the path length through the graph node,
-<code class="docutils literal notranslate"><span class="pre">ahat</span> <span class="pre">=</span> <span class="pre">area</span> <span class="pre">*</span> <span class="pre">|Xi</span> <span class="pre">-</span> <span class="pre">Xj|</span> <span class="pre">/</span> <span class="pre">(|Xi</span> <span class="pre">-</span> <span class="pre">gn|</span> <span class="pre">+</span> <span class="pre">|gn</span> <span class="pre">-</span> <span class="pre">Xj|)</span></code>.</p>
-<dl class="field-list simple">
+<dd><p>Compute the TPFA-compatible face location and connection area of each
+connection.</p>
+<p>The physical intersection <img class="math" src="_images/math/47e460adb88630d2cb73862e93948127707f418a.png" alt="\mathbf{g}_{ij}"/> is not, in general,
+located on the line joining the two pressure points, so the geometry
+inherited directly from the bipartite graph is not K-orthogonal. Two
+operations are therefore applied to each connection <img class="math" src="_images/math/f960cd538c56b4a33c5b63dc19f706b828cc220c.png" alt="\sigma_{ij}"/>.</p>
+<p><em>Projection of the intersection.</em> The intersection is orthogonally
+projected onto the line containing <img class="math" src="_images/math/ab6382a541ca484335ab18b551b772cbf45517bb.png" alt="\mathbf{x}_i"/> and
+<img class="math" src="_images/math/e2405506de8e2f68196663f580b6eabebfdbc288.png" alt="\mathbf{x}_j"/>,</p>
+<div class="math">
+<p><img src="_images/math/13e943ec450b3f1848112f7db942113a443d69a5.png" alt="s_0 = \frac{(\mathbf{g}_{ij} - \mathbf{x}_i)\cdot
+            (\mathbf{x}_j - \mathbf{x}_i)}
+           {(\mathbf{x}_j - \mathbf{x}_i)\cdot
+            (\mathbf{x}_j - \mathbf{x}_i)}."/></p>
+</div><p>If <img class="math" src="_images/math/47e460adb88630d2cb73862e93948127707f418a.png" alt="\mathbf{g}_{ij}"/> is approximately collinear with the
+pressure-point connection and coincident with either pressure point
+within <code class="docutils literal notranslate"><span class="pre">geometry_tol</span></code>, the intersection does not define a usable face
+location, and the computational face is placed at the midpoint
+<img class="math" src="_images/math/a57ff7ccf9da4e8bdbf5252a32887648e17e07ad.png" alt="\tfrac{1}{2}(\mathbf{x}_i + \mathbf{x}_j)"/>. Otherwise, the
+projection parameter is restricted to
+<img class="math" src="_images/math/7ffb62fb0b370c09e1c8f6cc843a43d47b4f332b.png" alt="s \in [\varepsilon_t, 1 - \varepsilon_t]"/>, with
+<img class="math" src="_images/math/17815e96f24e1fa1e3174380f08efb8b2774f822.png" alt="\varepsilon_t"/> = <code class="docutils literal notranslate"><span class="pre">face_eps</span></code>, and the face location is
+<img class="math" src="_images/math/d9046edcb6336bef8c625ab3c7663425afb8365c.png" alt="\mathbf{p}_{proj} = \mathbf{x}_i + s(\mathbf{x}_j - \mathbf{x}_i)"/>.
+A computational face located on a pressure point cannot be projected by
+PFLOTRAN.</p>
+<p><em>Effective connection area.</em> The original graph connection
+<img class="math" src="_images/math/35238a6b91280bc68518184edab71922f5823f4d.png" alt="\mathbf{x}_i \to \mathbf{g}_{ij} \to \mathbf{x}_j"/> has length
+<img class="math" src="_images/math/daee75a8c899fde42d6c95efdd82e1693f262bd2.png" alt="\ell_i + \ell_j"/>, whereas the TPFA connection has length
+<img class="math" src="_images/math/de79deae2f4636d46202b840b6ec0d8fa6ceabf3.png" alt="\ell^\star_{ij} = \lVert \mathbf{x}_j - \mathbf{x}_i \rVert
+\le \ell_i + \ell_j"/>. To preserve the effective conductance, the area is
+scaled by the geometric factor
+<img class="math" src="_images/math/d8fbbc575450b824a010f37ec6882e404c67d8da.png" alt="\gamma_{ij} = \ell^\star_{ij} / (\ell_i + \ell_j)"/>,</p>
+<div class="math">
+<p><img src="_images/math/18f1ff388b96b395b0896960c0df29595ea22355.png" alt="\hat{A}_{ij} = \gamma_{ij} A_{ij}."/></p>
+</div><dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>cells_df</strong> (<em>pandas.DataFrame</em>) – Cell table with columns <code class="docutils literal notranslate"><span class="pre">id</span></code>, <code class="docutils literal notranslate"><span class="pre">x</span></code>, <code class="docutils literal notranslate"><span class="pre">y</span></code> and <code class="docutils literal notranslate"><span class="pre">z</span></code>.</p></li>
-<li><p><strong>conns_df</strong> (<em>pandas.DataFrame</em>) – Connection table with columns <code class="docutils literal notranslate"><span class="pre">i</span></code>, <code class="docutils literal notranslate"><span class="pre">j</span></code>, <code class="docutils literal notranslate"><span class="pre">xc</span></code>, <code class="docutils literal notranslate"><span class="pre">yc</span></code>, <code class="docutils literal notranslate"><span class="pre">zc</span></code>
+<li><p><strong>cells_df</strong> (<em>pandas.DataFrame</em>) – Control-volume table with columns <code class="docutils literal notranslate"><span class="pre">id</span></code>, <code class="docutils literal notranslate"><span class="pre">x</span></code>, <code class="docutils literal notranslate"><span class="pre">y</span></code>, and <code class="docutils literal notranslate"><span class="pre">z</span></code>.</p></li>
+<li><p><strong>conns_df</strong> (<em>pandas.DataFrame</em>) – Connection table with columns <code class="docutils literal notranslate"><span class="pre">i</span></code>, <code class="docutils literal notranslate"><span class="pre">j</span></code>, <code class="docutils literal notranslate"><span class="pre">xc</span></code>, <code class="docutils literal notranslate"><span class="pre">yc</span></code>, <code class="docutils literal notranslate"><span class="pre">zc</span></code>,
 and <code class="docutils literal notranslate"><span class="pre">area</span></code>.</p></li>
-<li><p><strong>face_eps</strong> (<em>float</em><em>, </em><em>optional</em>) – How close, as a fraction of the segment, the face point may get to
-either cell center. Default is <code class="docutils literal notranslate"><span class="pre">0.05</span></code>.</p></li>
-<li><p><strong>geometry_tol</strong> (<em>float</em><em>, </em><em>optional</em>) – Relative tolerance for the colinear endpoint case. <code class="docutils literal notranslate"><span class="pre">gn</span></code> counts as
-on an endpoint if its distance to it is less than
-<code class="docutils literal notranslate"><span class="pre">geometry_tol</span> <span class="pre">*</span> <span class="pre">max(L,</span> <span class="pre">1.0)</span></code>, where <code class="docutils literal notranslate"><span class="pre">L</span> <span class="pre">=</span> <span class="pre">|Xi</span> <span class="pre">-</span> <span class="pre">Xj|</span></code>. Also the
-smallest allowed distance between two connected cell centers, in
-meters. Default is <code class="docutils literal notranslate"><span class="pre">1e-6</span></code>.</p></li>
+<li><p><strong>face_eps</strong> (<em>float</em><em>, </em><em>optional</em>) – Minimum fractional distance <img class="math" src="_images/math/17815e96f24e1fa1e3174380f08efb8b2774f822.png" alt="\varepsilon_t"/> of the
+computational face from either pressure point. Default is <code class="docutils literal notranslate"><span class="pre">0.05</span></code>.</p></li>
+<li><p><strong>geometry_tol</strong> (<em>float</em><em>, </em><em>optional</em>) – Geometric tolerance [m]. An intersection is treated as coincident
+with a pressure point if their distance is less than
+<code class="docutils literal notranslate"><span class="pre">geometry_tol</span> <span class="pre">*</span> <span class="pre">max(L,</span> <span class="pre">1.0)</span></code>, where
+<img class="math" src="_images/math/29abf14afb7a09c87779da79d79c04ad98a434e0.png" alt="L = \ell^\star_{ij}"/>. It is also the minimum distance between
+two connected pressure points. Default is <code class="docutils literal notranslate"><span class="pre">1e-6</span></code>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>One row per connection with columns <code class="docutils literal notranslate"><span class="pre">i</span></code>, <code class="docutils literal notranslate"><span class="pre">j</span></code>, <code class="docutils literal notranslate"><span class="pre">xp</span></code>, <code class="docutils literal notranslate"><span class="pre">yp</span></code>,
-<code class="docutils literal notranslate"><span class="pre">zp</span></code> and <code class="docutils literal notranslate"><span class="pre">ahat</span></code>.</p>
+<code class="docutils literal notranslate"><span class="pre">zp</span></code>, and <code class="docutils literal notranslate"><span class="pre">ahat</span></code>, where <code class="docutils literal notranslate"><span class="pre">(xp,</span> <span class="pre">yp,</span> <span class="pre">zp)</span></code> is
+<img class="math" src="_images/math/2d6c6f0768ddd9dd7e6524e737434fe365c01cc7.png" alt="\mathbf{p}_{proj}"/> and <code class="docutils literal notranslate"><span class="pre">ahat</span></code> is <img class="math" src="_images/math/9d6754739806716c1f41f6906f65543ad39c0e43.png" alt="\hat{A}_{ij}"/>.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>pandas.DataFrame</p>
 </dd>
 </dl>
 <p class="rubric">Notes</p>
-<p>Logs an error and exits if the two cell centers of a connection are
-closer than <code class="docutils literal notranslate"><span class="pre">geometry_tol</span></code> (in meters), naming the two cells. Coincident
-centers would put the face point on a cell center and give a zero
-connection length and <code class="docutils literal notranslate"><span class="pre">ahat</span> <span class="pre">=</span> <span class="pre">0</span></code>. Because <code class="docutils literal notranslate"><span class="pre">lij</span> <span class="pre">&gt;=</span> <span class="pre">l3</span></code>, this check
-also rules out <code class="docutils literal notranslate"><span class="pre">lij</span> <span class="pre">=</span> <span class="pre">0</span></code> in the <code class="docutils literal notranslate"><span class="pre">ahat</span></code> formula.</p>
+<p>The run terminates with an error, naming the two control volumes, if
+the pressure points of a connection are closer than <code class="docutils literal notranslate"><span class="pre">geometry_tol</span></code>.
+Coincident pressure points would place the computational face on a
+pressure point and give a zero connection length and
+<img class="math" src="_images/math/d92a8f35ae90e87aefd7afbd872ceaf580e8be10.png" alt="\hat{A}_{ij} = 0"/>. Because <img class="math" src="_images/math/c17a690cb882f12cc1e229a08b1ab9bb314fa719.png" alt="\ell_i + \ell_j \ge
+\ell^\star_{ij}"/>, this check also excludes a zero denominator in
+<img class="math" src="_images/math/65164bfc95eae51d23e9e3ed196132663a57aff6.png" alt="\gamma_{ij}"/>.</p>
 <p>Quantities computed for each connection:</p>
 <table class="docutils align-default">
 <colgroup>
-<col style="width: 15.0%" />
-<col style="width: 85.0%" />
+<col style="width: 20.0%" />
+<col style="width: 80.0%" />
 </colgroup>
 <thead>
-<tr class="row-odd"><th class="head"><p>Symbol</p></th>
+<tr class="row-odd"><th class="head"><p>Variable</p></th>
 <th class="head"><p>Description</p></th>
 </tr>
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Xi</span></code>, <code class="docutils literal notranslate"><span class="pre">Xj</span></code></p></td>
-<td><p>Centers of cells <code class="docutils literal notranslate"><span class="pre">i</span></code> and <code class="docutils literal notranslate"><span class="pre">j</span></code>, from <code class="docutils literal notranslate"><span class="pre">cells_df</span></code>.</p></td>
+<td><p>Pressure points <img class="math" src="_images/math/ab6382a541ca484335ab18b551b772cbf45517bb.png" alt="\mathbf{x}_i"/> and <img class="math" src="_images/math/e2405506de8e2f68196663f580b6eabebfdbc288.png" alt="\mathbf{x}_j"/>,
+from <code class="docutils literal notranslate"><span class="pre">cells_df</span></code>.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">gn</span></code></p></td>
-<td><p>Graph node <code class="docutils literal notranslate"><span class="pre">(xc,</span> <span class="pre">yc,</span> <span class="pre">zc)</span></code>, from <code class="docutils literal notranslate"><span class="pre">conns_df</span></code>.</p></td>
+<td><p>Physical intersection <img class="math" src="_images/math/47e460adb88630d2cb73862e93948127707f418a.png" alt="\mathbf{g}_{ij}"/> = <code class="docutils literal notranslate"><span class="pre">(xc,</span> <span class="pre">yc,</span> <span class="pre">zc)</span></code>,
+from <code class="docutils literal notranslate"><span class="pre">conns_df</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">l1</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">|Xi</span> <span class="pre">-</span> <span class="pre">gn|</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">l1</span></code>, <code class="docutils literal notranslate"><span class="pre">l2</span></code></p></td>
+<td><p><img class="math" src="_images/math/61142d5c508d8a22cb6ba4f4e2a7190f9df8178b.png" alt="\ell_i = \lVert \mathbf{x}_i - \mathbf{g}_{ij} \rVert"/> and
+<img class="math" src="_images/math/fe223197efe91b0e90fb7b5573238fb948c27a21.png" alt="\ell_j = \lVert \mathbf{g}_{ij} - \mathbf{x}_j \rVert"/>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">l2</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">|gn</span> <span class="pre">-</span> <span class="pre">Xj|</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">l3</span></code></p></td>
+<td><p><img class="math" src="_images/math/75cb732c2207f704a8c99334fca839a8b0fbd652.png" alt="\ell^\star_{ij}"/>, the TPFA connection length.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">l3</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">|Xi</span> <span class="pre">-</span> <span class="pre">Xj|</span></code>, the PFLOTRAN connection length.</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">lij</span></code></p></td>
+<td><p><img class="math" src="_images/math/daee75a8c899fde42d6c95efdd82e1693f262bd2.png" alt="\ell_i + \ell_j"/>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">lij</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">l1</span> <span class="pre">+</span> <span class="pre">l2</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ahat</span></code></p></td>
+<td><p><img class="math" src="_images/math/90e90ae243e97662e482664633cede8ba11b6908.png" alt="\hat{A}_{ij} = A_{ij}\,\ell^\star_{ij} / (\ell_i + \ell_j)"/>.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ahat</span></code></p></td>
-<td><p>Scaled face area, <code class="docutils literal notranslate"><span class="pre">area</span> <span class="pre">*</span> <span class="pre">l3</span> <span class="pre">/</span> <span class="pre">lij</span></code>.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">xp,</span> <span class="pre">yp,</span> <span class="pre">zp</span></code></p></td>
-<td><p>The PFLOTRAN face point <code class="docutils literal notranslate"><span class="pre">p</span></code>.</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">xp,</span> <span class="pre">yp,</span> <span class="pre">zp</span></code></p></td>
+<td><p>Computational face location <img class="math" src="_images/math/2d6c6f0768ddd9dd7e6524e737434fe365c01cc7.png" alt="\mathbf{p}_{proj}"/>.</p></td>
 </tr>
 </tbody>
 </table>
@@ -1139,15 +1174,17 @@ also rules out <code class="docutils literal notranslate"><span class="pre">lij<
 <dl class="py function" id="module-pydfnworks.dfnGraph.bigrafv.write_graph_uge">
 <dt class="sig sig-object py" id="pydfnworks.dfnGraph.bigrafv.write_graph_uge.write_graph_uge">
 <span class="sig-name descname"><span class="pre">write_graph_uge</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cells_df</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">conns_df</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">filename</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'full_mesh_vol_area.uge'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/pydfnworks/dfnGraph/bigrafv/write_graph_uge.html#write_graph_uge"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pydfnworks.dfnGraph.bigrafv.write_graph_uge.write_graph_uge" title="Link to this definition"></a></dt>
-<dd><p>Write the cell and connection tables to a PFLOTRAN unstructured grid (<code class="docutils literal notranslate"><span class="pre">.uge</span></code>) file.</p>
+<dd><p>Write the control-volume and connection tables to a PFLOTRAN explicit
+unstructured grid (<code class="docutils literal notranslate"><span class="pre">.uge</span></code>) file.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>cells_df</strong> (<em>pandas.DataFrame</em>) – Cell table with columns <code class="docutils literal notranslate"><span class="pre">id</span></code>, <code class="docutils literal notranslate"><span class="pre">x</span></code>, <code class="docutils literal notranslate"><span class="pre">y</span></code>, <code class="docutils literal notranslate"><span class="pre">z</span></code> and <code class="docutils literal notranslate"><span class="pre">volume</span></code>.</p></li>
+<li><p><strong>cells_df</strong> (<em>pandas.DataFrame</em>) – Control-volume table with columns <code class="docutils literal notranslate"><span class="pre">id</span></code>, <code class="docutils literal notranslate"><span class="pre">x</span></code>, <code class="docutils literal notranslate"><span class="pre">y</span></code>, <code class="docutils literal notranslate"><span class="pre">z</span></code>, and
+<code class="docutils literal notranslate"><span class="pre">volume</span></code>.</p></li>
 <li><p><strong>conns_df</strong> (<em>pandas.DataFrame</em>) – Connection table from <code class="xref py py-func docutils literal notranslate"><span class="pre">compute_graph_to_pflotran_geometries()</span></code>,
-with columns <code class="docutils literal notranslate"><span class="pre">i</span></code>, <code class="docutils literal notranslate"><span class="pre">j</span></code>, <code class="docutils literal notranslate"><span class="pre">xp</span></code>, <code class="docutils literal notranslate"><span class="pre">yp</span></code>, <code class="docutils literal notranslate"><span class="pre">zp</span></code> and <code class="docutils literal notranslate"><span class="pre">ahat</span></code>.</p></li>
-<li><p><strong>filename</strong> (<em>str</em><em>, </em><em>optional</em>) – Name of the <code class="docutils literal notranslate"><span class="pre">.uge</span></code> file to write. An existing file is overwritten.
-Default is <code class="docutils literal notranslate"><span class="pre">&quot;full_mesh_vol_area.uge&quot;</span></code>.</p></li>
+with columns <code class="docutils literal notranslate"><span class="pre">i</span></code>, <code class="docutils literal notranslate"><span class="pre">j</span></code>, <code class="docutils literal notranslate"><span class="pre">xp</span></code>, <code class="docutils literal notranslate"><span class="pre">yp</span></code>, <code class="docutils literal notranslate"><span class="pre">zp</span></code>, and <code class="docutils literal notranslate"><span class="pre">ahat</span></code>.</p></li>
+<li><p><strong>filename</strong> (<em>str</em><em>, </em><em>optional</em>) – Name of the <code class="docutils literal notranslate"><span class="pre">.uge</span></code> file. An existing file is overwritten. Default
+is <code class="docutils literal notranslate"><span class="pre">&quot;full_mesh_vol_area.uge&quot;</span></code>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -1164,7 +1201,10 @@ Default is <code class="docutils literal notranslate"><span class="pre">&quot;fu
 <span class="o">...</span>
 </pre></div>
 </div>
-<p>Values are tab separated. Floats are written in scientific notation
+<p>Each cell line gives a pressure point and control-volume size, and each
+connection line gives the computational face location and the
+effective connection area <img class="math" src="_images/math/9d6754739806716c1f41f6906f65543ad39c0e43.png" alt="\hat{A}_{ij}"/>. Values are
+tab-separated. Floating-point values are written in scientific notation
 with 16 digits after the decimal point (<code class="docutils literal notranslate"><span class="pre">:.16E</span></code>).</p>
 </dd></dl>
 
@@ -1175,10 +1215,10 @@ with 16 digits after the decimal point (<code class="docutils literal notranslat
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>filename</strong> (<em>str</em>) – Path of the <code class="docutils literal notranslate"><span class="pre">.ex</span></code> file to write. An existing file is overwritten.</p></li>
+<li><p><strong>filename</strong> (<em>str</em>) – Path of the <code class="docutils literal notranslate"><span class="pre">.ex</span></code> file. An existing file is overwritten.</p></li>
 <li><p><strong>rows</strong> (<em>list</em><em> of </em><em>tuple</em>) – One <code class="docutils literal notranslate"><span class="pre">(node_i,</span> <span class="pre">x,</span> <span class="pre">y,</span> <span class="pre">z,</span> <span class="pre">area)</span></code> tuple per boundary face, where
-<code class="docutils literal notranslate"><span class="pre">node_i</span></code> is the cell id, <code class="docutils literal notranslate"><span class="pre">(x,</span> <span class="pre">y,</span> <span class="pre">z)</span></code> is the face point and
-<code class="docutils literal notranslate"><span class="pre">area</span></code> is the face area.</p></li>
+<code class="docutils literal notranslate"><span class="pre">node_i</span></code> is the control-volume id, <code class="docutils literal notranslate"><span class="pre">(x,</span> <span class="pre">y,</span> <span class="pre">z)</span></code> is the boundary
+face location, and <code class="docutils literal notranslate"><span class="pre">area</span></code> is the boundary face area.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -1191,37 +1231,42 @@ with 16 digits after the decimal point (<code class="docutils literal notranslat
 <span class="o">&lt;</span><span class="n">node_i</span><span class="o">&gt;</span>    <span class="o">&lt;</span><span class="n">x</span><span class="o">&gt;</span>    <span class="o">&lt;</span><span class="n">y</span><span class="o">&gt;</span>    <span class="o">&lt;</span><span class="n">z</span><span class="o">&gt;</span>    <span class="o">&lt;</span><span class="n">area</span><span class="o">&gt;</span>
 </pre></div>
 </div>
-<p>Values are tab separated. Floats are written in scientific notation
-with 16 digits after the decimal point (<code class="docutils literal notranslate"><span class="pre">:.16e</span></code>).</p>
+<p>Values are tab-separated. Floating-point values are written in
+scientific notation with 16 digits after the decimal point
+(<code class="docutils literal notranslate"><span class="pre">:.16e</span></code>).</p>
 </dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="pydfnworks.dfnGraph.bigrafv.write_boundary_ex.write_boundary_ex_files">
 <span class="sig-name descname"><span class="pre">write_boundary_ex_files</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cells_df</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">boundary_shift</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.01</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">boundary_area_per_dist</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.01</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/pydfnworks/dfnGraph/bigrafv/write_boundary_ex.html#write_boundary_ex_files"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pydfnworks.dfnGraph.bigrafv.write_boundary_ex.write_boundary_ex_files" title="Link to this definition"></a></dt>
 <dd><p>Write one <code class="docutils literal notranslate"><span class="pre">.ex</span></code> boundary file for each of the six domain faces.</p>
-<p>Each boundary helper cell in <code class="docutils literal notranslate"><span class="pre">cells_df</span></code> gets one face. The face point
-is the helper cell point moved outward, away from its parent cell
-center, by a fraction <code class="docutils literal notranslate"><span class="pre">boundary_shift</span></code>.</p>
+<p>Each boundary helper cell in <code class="docutils literal notranslate"><span class="pre">cells_df</span></code> is assigned one boundary face.
+The face is located beyond the helper-cell pressure point, away from
+the fracture pressure point, at a fractional offset
+<code class="docutils literal notranslate"><span class="pre">boundary_shift</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>cells_df</strong> (<em>pandas.DataFrame</em>) – <p>Cell table from <code class="xref py py-func docutils literal notranslate"><span class="pre">convert_graph_to_data_frames()</span></code>, with fracture
-cells and boundary helper cells. Columns used:</p>
+<li><p><strong>cells_df</strong> (<em>pandas.DataFrame</em>) – <p>Control-volume table from <code class="xref py py-func docutils literal notranslate"><span class="pre">convert_graph_to_data_frames()</span></code>, with
+the fracture control volumes and the boundary helper cells. The
+following columns are used:</p>
 <ul>
-<li><p><code class="docutils literal notranslate"><span class="pre">row_type</span></code>: <code class="docutils literal notranslate"><span class="pre">&quot;internal&quot;</span></code> for fracture cells.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">id</span></code>: cell id.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">x</span></code>, <code class="docutils literal notranslate"><span class="pre">y</span></code>, <code class="docutils literal notranslate"><span class="pre">z</span></code>: cell point.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">row_type</span></code>: <code class="docutils literal notranslate"><span class="pre">&quot;internal&quot;</span></code> for fracture control volumes.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">id</span></code>: control-volume id.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">x</span></code>, <code class="docutils literal notranslate"><span class="pre">y</span></code>, <code class="docutils literal notranslate"><span class="pre">z</span></code>: pressure point.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">neg_id</span></code>: boundary face id (<code class="docutils literal notranslate"><span class="pre">-1</span></code> to <code class="docutils literal notranslate"><span class="pre">-6</span></code>) for helper cells,
-<code class="docutils literal notranslate"><span class="pre">NaN</span></code> for fracture cells.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">parent_cell_id</span></code>: id of the fracture cell the helper cell
-belongs to.</p></li>
+and <code class="docutils literal notranslate"><span class="pre">NaN</span></code> for fracture control volumes.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">parent_cell_id</span></code>: id of the fracture control volume to which
+the helper cell belongs.</p></li>
 </ul>
 </p></li>
-<li><p><strong>boundary_shift</strong> (<em>float</em><em>, </em><em>optional</em>) – Outward shift as a fraction of the distance from the parent cell
-center. <code class="docutils literal notranslate"><span class="pre">0.01</span></code> moves the point 1 % farther out. Default is <code class="docutils literal notranslate"><span class="pre">0.01</span></code>.</p></li>
-<li><p><strong>boundary_area_per_dist</strong> (<em>float</em><em>, </em><em>optional</em>) – Face area per unit distance [m]. Each face gets area
-<code class="docutils literal notranslate"><span class="pre">boundary_area_per_dist</span> <span class="pre">*</span> <span class="pre">d</span></code>, where <code class="docutils literal notranslate"><span class="pre">d</span></code> is the distance from the helper
-cell point to its face point. Default is <code class="docutils literal notranslate"><span class="pre">1e-2</span></code>.</p></li>
+<li><p><strong>boundary_shift</strong> (<em>float</em><em>, </em><em>optional</em>) – Outward offset <img class="math" src="_images/math/16cb1e006199f0853a2dc67ea814446a38beb54e.png" alt="\omega"/> as a fraction of the distance from
+the fracture pressure point; <code class="docutils literal notranslate"><span class="pre">0.01</span></code> places the face 1% farther
+out. Default is <code class="docutils literal notranslate"><span class="pre">0.01</span></code>.</p></li>
+<li><p><strong>boundary_area_per_dist</strong> (<em>float</em><em>, </em><em>optional</em>) – Boundary face area per unit distance <img class="math" src="_images/math/1ebe654cc7b8f2a0d8100aa5825cf2b9021adbbc.png" alt="R"/> [m]. Each face has
+area <img class="math" src="_images/math/f5e7aae65d4f4fe952ec22f4613e6c547bdcaf88.png" alt="R\,d"/>, where <img class="math" src="_images/math/badad346f6fbe2e237af99bfbd9a93a4da53a3da.png" alt="d"/> is the distance from the
+helper-cell pressure point to its boundary face. Default is
+<code class="docutils literal notranslate"><span class="pre">1e-2</span></code>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -1233,7 +1278,7 @@ each file.</p>
 </dd>
 </dl>
 <p class="rubric">Notes</p>
-<p>Files written to the current working directory:</p>
+<p>The following files are written to the current working directory:</p>
 <table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>File</p></th>
@@ -1261,34 +1306,39 @@ each file.</p>
 </tr>
 </tbody>
 </table>
-<p>For a helper cell point <img class="math" src="_images/math/c2aa3dff9bffb099e9dff196fd36aed56ec16baf.png" alt="P"/> with parent center <img class="math" src="_images/math/08fe31609cd48800a8b44af61f352242fc327578.png" alt="X_1"/>, the
-face point is</p>
+<p>For a helper-cell pressure point <img class="math" src="_images/math/45ed02c38429460aa0613c971ef12490b89d2a24.png" alt="\mathbf{p}_b"/> belonging to
+fracture <img class="math" src="_images/math/5aa339d4daf45a810dda332e3c80a0698e526e04.png" alt="i"/> with pressure point <img class="math" src="_images/math/ab6382a541ca484335ab18b551b772cbf45517bb.png" alt="\mathbf{x}_i"/>, the
+boundary face is located at</p>
 <div class="math">
-<p><img src="_images/math/e4ed4cafec25a1d369717aa243237afc251e1df1.png" alt="P_{\text{shifted}} = X_1 + (1 + \omega)(P - X_1)"/></p>
+<p><img src="_images/math/2ad7667c4ab755ec373d21a58c067d4af862da1d.png" alt="\mathbf{p}_{ex} = \mathbf{x}_i + (1 + \omega)(\mathbf{p}_b - \mathbf{x}_i),"/></p>
 </div><p>where <img class="math" src="_images/math/16cb1e006199f0853a2dc67ea814446a38beb54e.png" alt="\omega"/> = <code class="docutils literal notranslate"><span class="pre">boundary_shift</span></code>. The face area is
-<img class="math" src="_images/math/534f0246b6f449947794b17397cccf4d02ee7634.png" alt="A = R\,d"/> with <img class="math" src="_images/math/1ebe654cc7b8f2a0d8100aa5825cf2b9021adbbc.png" alt="R"/> = <code class="docutils literal notranslate"><span class="pre">boundary_area_per_dist</span></code> and
-<img class="math" src="_images/math/789fe92b548ff3e93cb6ae0fecee5206554fa95b.png" alt="d = |P_{\text{shifted}} - P| = \omega |P - X_1|"/>. This
-gives every boundary face the same conductance per unit permeability,
-<img class="math" src="_images/math/769ba733bd83763db0002f1b3c2cd00e1898c29e.png" alt="A/d = R"/>. A large fixed area on faces this close to the cell
-makes the boundary connection far too strong: the outflow is quantised
-and solute piles up in the helper cells.</p>
-<p>Helper cells whose <code class="docutils literal notranslate"><span class="pre">parent_cell_id</span></code> is not a fracture cell are
-skipped. Logs an error and exits if a face point lands on its helper
-cell (<code class="docutils literal notranslate"><span class="pre">d</span> <span class="pre">=</span> <span class="pre">0</span></code>).</p>
+<img class="math" src="_images/math/0b1d7c39aebfa5f74ecea3601fd46dfec71ab4e9.png" alt="A_{ex} = R\,d"/>, with <img class="math" src="_images/math/1ebe654cc7b8f2a0d8100aa5825cf2b9021adbbc.png" alt="R"/> = <code class="docutils literal notranslate"><span class="pre">boundary_area_per_dist</span></code> and
+<img class="math" src="_images/math/33b5a04faa2f6d12b4b4f17167ff215020e9f695.png" alt="d = \lVert \mathbf{p}_{ex} - \mathbf{p}_b \rVert = \omega
+\lVert \mathbf{p}_b - \mathbf{x}_i \rVert"/>. Every boundary face
+therefore has the same conductance per unit permeability,
+<img class="math" src="_images/math/017397a8740cd2223d319c388a61dd4ae6d5404f.png" alt="A_{ex}/d = R"/>. A large fixed area at such short distances
+produces an excessively large boundary conductance, which quantizes
+the outflow and causes solute to accumulate in the helper cells.</p>
+<p>Helper cells whose <code class="docutils literal notranslate"><span class="pre">parent_cell_id</span></code> is not a fracture control volume
+are skipped. The run terminates with an error if a boundary face
+coincides with its helper-cell pressure point (<img class="math" src="_images/math/f04c6fee0832e3776baabbbe8cfa6af3211b01e8.png" alt="d = 0"/>).</p>
 </dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="pydfnworks.dfnGraph.bigrafv.write_boundary_ex.write_boundary_ex">
 <span class="sig-name descname"><span class="pre">write_boundary_ex</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cells_df</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">boundary_shift</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.01</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">boundary_area_per_dist</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.01</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/pydfnworks/dfnGraph/bigrafv/write_boundary_ex.html#write_boundary_ex"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pydfnworks.dfnGraph.bigrafv.write_boundary_ex.write_boundary_ex" title="Link to this definition"></a></dt>
-<dd><p>Write all six boundary <code class="docutils literal notranslate"><span class="pre">.ex</span></code> files.</p>
+<dd><p>Write the six boundary <code class="docutils literal notranslate"><span class="pre">.ex</span></code> files.</p>
 <p>Calls <a class="reference internal" href="#pydfnworks.dfnGraph.bigrafv.write_boundary_ex.write_boundary_ex_files" title="pydfnworks.dfnGraph.bigrafv.write_boundary_ex.write_boundary_ex_files"><code class="xref py py-func docutils literal notranslate"><span class="pre">write_boundary_ex_files()</span></code></a>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>cells_df</strong> (<em>pandas.DataFrame</em>) – Cell table with fracture cells and boundary helper cells. See
-<a class="reference internal" href="#pydfnworks.dfnGraph.bigrafv.write_boundary_ex.write_boundary_ex_files" title="pydfnworks.dfnGraph.bigrafv.write_boundary_ex.write_boundary_ex_files"><code class="xref py py-func docutils literal notranslate"><span class="pre">write_boundary_ex_files()</span></code></a> for the columns used.</p></li>
-<li><p><strong>boundary_shift</strong> (<em>float</em><em>, </em><em>optional</em>) – Outward shift of each face point. Default is <code class="docutils literal notranslate"><span class="pre">0.01</span></code>.</p></li>
-<li><p><strong>boundary_area_per_dist</strong> (<em>float</em><em>, </em><em>optional</em>) – Face area per unit distance [m]. Default is <code class="docutils literal notranslate"><span class="pre">1e-2</span></code>.</p></li>
+<li><p><strong>cells_df</strong> (<em>pandas.DataFrame</em>) – Control-volume table with the fracture control volumes and the
+boundary helper cells. See <a class="reference internal" href="#pydfnworks.dfnGraph.bigrafv.write_boundary_ex.write_boundary_ex_files" title="pydfnworks.dfnGraph.bigrafv.write_boundary_ex.write_boundary_ex_files"><code class="xref py py-func docutils literal notranslate"><span class="pre">write_boundary_ex_files()</span></code></a> for the
+columns used.</p></li>
+<li><p><strong>boundary_shift</strong> (<em>float</em><em>, </em><em>optional</em>) – Outward offset <img class="math" src="_images/math/16cb1e006199f0853a2dc67ea814446a38beb54e.png" alt="\omega"/> of each boundary face. Default is
+<code class="docutils literal notranslate"><span class="pre">0.01</span></code>.</p></li>
+<li><p><strong>boundary_area_per_dist</strong> (<em>float</em><em>, </em><em>optional</em>) – Boundary face area per unit distance <img class="math" src="_images/math/1ebe654cc7b8f2a0d8100aa5825cf2b9021adbbc.png" alt="R"/> [m]. Default is
+<code class="docutils literal notranslate"><span class="pre">1e-2</span></code>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -1302,7 +1352,7 @@ each file.</p>
 <div class="admonition seealso">
 <p class="admonition-title">See also</p>
 <dl class="simple">
-<dt><a class="reference internal" href="#pydfnworks.dfnGraph.bigrafv.write_boundary_ex.write_boundary_ex_files" title="pydfnworks.dfnGraph.bigrafv.write_boundary_ex.write_boundary_ex_files"><code class="xref py py-obj docutils literal notranslate"><span class="pre">write_boundary_ex_files</span></code></a></dt><dd><p>Does the work.</p>
+<dt><a class="reference internal" href="#pydfnworks.dfnGraph.bigrafv.write_boundary_ex.write_boundary_ex_files" title="pydfnworks.dfnGraph.bigrafv.write_boundary_ex.write_boundary_ex_files"><code class="xref py py-obj docutils literal notranslate"><span class="pre">write_boundary_ex_files</span></code></a></dt><dd><p>Writes the files.</p>
 </dd>
 <dt><a class="reference internal" href="#pydfnworks.dfnGraph.bigrafv.write_boundary_ex.write_ex" title="pydfnworks.dfnGraph.bigrafv.write_boundary_ex.write_ex"><code class="xref py py-obj docutils literal notranslate"><span class="pre">write_ex</span></code></a></dt><dd><p>Writes one <code class="docutils literal notranslate"><span class="pre">.ex</span></code> file.</p>
 </dd>
@@ -1313,16 +1363,18 @@ each file.</p>
 <dl class="py function" id="module-pydfnworks.dfnGraph.bigrafv.dump_h5_file_for_graph_perm">
 <dt class="sig sig-object py" id="pydfnworks.dfnGraph.bigrafv.dump_h5_file_for_graph_perm.dump_h5_file_for_graph_perm">
 <span class="sig-name descname"><span class="pre">dump_h5_file_for_graph_perm</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">self</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cells_df</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">filename</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/pydfnworks/dfnGraph/bigrafv/dump_h5_file_for_graph_perm.html#dump_h5_file_for_graph_perm"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pydfnworks.dfnGraph.bigrafv.dump_h5_file_for_graph_perm.dump_h5_file_for_graph_perm" title="Link to this definition"></a></dt>
-<dd><p>Write cell ids and permeabilities to an HDF5 file for PFLOTRAN.</p>
-<p>Each fracture cell gets its fracture’s permeability. Each boundary
-helper cell gets the permeability of its parent fracture.</p>
+<dd><p>Write the control-volume ids and permeabilities to an HDF5 file for
+PFLOTRAN.</p>
+<p>Each fracture control volume is assigned the permeability of its
+fracture, and each boundary helper cell is assigned the permeability of
+the fracture to which it belongs.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>self</strong> (<em>object</em>) – DFN Class. <code class="docutils literal notranslate"><span class="pre">perm</span></code> and <code class="docutils literal notranslate"><span class="pre">num_frac</span></code> must be set.</p></li>
-<li><p><strong>cells_df</strong> (<em>pandas.DataFrame</em>) – Cell table from <code class="xref py py-func docutils literal notranslate"><span class="pre">convert_graph_to_data_frames()</span></code>, with columns
-<code class="docutils literal notranslate"><span class="pre">id</span></code>, <code class="docutils literal notranslate"><span class="pre">row_type</span></code> and <code class="docutils literal notranslate"><span class="pre">parent_cell_id</span></code>.</p></li>
-<li><p><strong>filename</strong> (<em>str</em>) – Name of the HDF5 file to write, e.g. <code class="docutils literal notranslate"><span class="pre">&quot;dfn_properties.h5&quot;</span></code>.</p></li>
+<li><p><strong>cells_df</strong> (<em>pandas.DataFrame</em>) – Control-volume table from <code class="xref py py-func docutils literal notranslate"><span class="pre">convert_graph_to_data_frames()</span></code>, with
+columns <code class="docutils literal notranslate"><span class="pre">id</span></code>, <code class="docutils literal notranslate"><span class="pre">row_type</span></code>, and <code class="docutils literal notranslate"><span class="pre">parent_cell_id</span></code>.</p></li>
+<li><p><strong>filename</strong> (<em>str</em>) – Name of the HDF5 file, e.g., <code class="docutils literal notranslate"><span class="pre">&quot;dfn_properties.h5&quot;</span></code>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -1330,11 +1382,13 @@ helper cell gets the permeability of its parent fracture.</p>
 </dd>
 </dl>
 <p class="rubric">Notes</p>
-<p>Hydraulic properties must be set on the DFN object first, with
-<code class="docutils literal notranslate"><span class="pre">DFN.assign_hydraulic_properties()</span></code>. Permeability is assumed to be
-isotropic. The file has two datasets, <code class="docutils literal notranslate"><span class="pre">Cell</span> <span class="pre">Ids</span></code> and <code class="docutils literal notranslate"><span class="pre">Permeability</span></code>.</p>
-<p>Logs an error and exits if <code class="docutils literal notranslate"><span class="pre">self.perm</span></code> does not have exactly one value
-per fracture.</p>
+<p>The hydraulic properties must first be assigned with
+<code class="docutils literal notranslate"><span class="pre">DFN.assign_hydraulic_properties()</span></code>. The present implementation
+assumes isotropic fracture permeability, <img class="math" src="_images/math/1143fedc94b74e8b17fbe5baf5c79eb96b7da9e5.png" alt="\mathbf{K}_i = k_i
+\mathbf{I}"/>. The file contains two datasets, <code class="docutils literal notranslate"><span class="pre">Cell</span> <span class="pre">Ids</span></code> and
+<code class="docutils literal notranslate"><span class="pre">Permeability</span></code>.</p>
+<p>The run terminates with an error if <code class="docutils literal notranslate"><span class="pre">self.perm</span></code> does not contain
+exactly one value per fracture.</p>
 </dd></dl>
 
 </section>

@@ -7,14 +7,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_ecpm &mdash; dfnWorks 2.13.1 (Released 9-12-2026) documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=03e43079" />
-      <link rel="stylesheet" type="text/css" href="../../../../../_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="../../../../../_static/css/theme.css?v=9edc463e" />
 
   
       <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
       <script src="../../../../../_static/documentation_options.js?v=5e06ed3c"></script>
-      <script src="../../../../../_static/doctools.js?v=9bcbadda"></script>
-      <script src="../../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../../../../../genindex.html" />
     <link rel="search" title="Search" href="../../../../../search.html" /> 
@@ -97,6 +97,7 @@
 <span class="sd">   Originally mapdfn2pflotran.py, SAND2018-7605 O (07/13/18).</span>
 <span class="sd">&#39;&#39;&#39;</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_upscale</span><span class="w"> </span><span class="kn">import</span> <span class="n">mapdfn_porosity</span><span class="p">,</span> <span class="n">mapdfn_perm_iso</span><span class="p">,</span> <span class="n">mapdfn_perm_aniso</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pydfnworks.dfnGen.meshing.mapdfn_ecpm.mapdfn_io</span><span class="w"> </span><span class="kn">import</span> <span class="n">write_h5_files</span>
@@ -194,10 +195,26 @@
 <span class="sd">        materials.h5.</span>
 
 <span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">t_start</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">print_log</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">print_log</span><span class="p">(</span><span class="s1">&#39;=&#39;</span> <span class="o">*</span> <span class="mi">80</span><span class="p">)</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">print_log</span><span class="p">(</span><span class="s2">&quot;* Starting MAPDFN - ECPM&quot;</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">_LOGO</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">splitlines</span><span class="p">():</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">print_log</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">print_log</span><span class="p">(</span><span class="s1">&#39;=&#39;</span> <span class="o">*</span> <span class="mi">80</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">cell_area</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_CELL_AREA_MODES</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;Unknown cell_area &#39;</span><span class="si">{</span><span class="n">cell_area</span><span class="si">}</span><span class="s2">&#39;. Use one of </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">_CELL_AREA_MODES</span><span class="p">)</span><span class="si">}</span><span class="s2">.&quot;</span>
+        <span class="p">)</span>
+    <span class="k">if</span> <span class="n">cell_area</span> <span class="o">!=</span> <span class="s2">&quot;flat&quot;</span> <span class="ow">and</span> <span class="n">correction_factor</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">print_log</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;--&gt; Warning: correction_factor is calibrated for the flat-cut mapping and is not applied with cell_area = &#39;</span><span class="si">{</span><span class="n">cell_area</span><span class="si">}</span><span class="s2">&#39;&quot;</span><span class="p">,</span>
+            <span class="s1">&#39;warning&#39;</span><span class="p">)</span>
+        <span class="n">correction_factor</span> <span class="o">=</span> <span class="kc">False</span>
+
+    <span class="n">_print_parameters</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cell_size</span><span class="p">,</span> <span class="n">matrix_perm</span><span class="p">,</span> <span class="n">matrix_porosity</span><span class="p">,</span>
+                      <span class="n">matrix_on</span><span class="p">,</span> <span class="n">tortuosity_factor</span><span class="p">,</span> <span class="n">cell_area</span><span class="p">,</span>
+                      <span class="n">correction_factor</span><span class="p">,</span> <span class="n">lump_diag_terms</span><span class="p">,</span> <span class="n">output_dir</span><span class="p">)</span>
 
     <span class="c1"># setup the domain</span>
     <span class="n">filenames</span> <span class="o">=</span> <span class="n">setup_output_dir</span><span class="p">(</span><span class="n">output_dir</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">jobname</span><span class="p">)</span>
@@ -216,11 +233,6 @@
     <span class="c1"># fracture-cell area weights (None keeps the flat-cut mapping)</span>
     <span class="n">cell_fracture_weight</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="k">if</span> <span class="n">cell_area</span> <span class="o">!=</span> <span class="s2">&quot;flat&quot;</span><span class="p">:</span>
-        <span class="k">if</span> <span class="n">correction_factor</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">print_log</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">&quot;--&gt; Warning: correction_factor is calibrated for the flat-cut mapping and is not applied with cell_area = &#39;</span><span class="si">{</span><span class="n">cell_area</span><span class="si">}</span><span class="s2">&#39;&quot;</span><span class="p">,</span>
-                <span class="s1">&#39;warning&#39;</span><span class="p">)</span>
-            <span class="n">correction_factor</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="n">cell_fracture_weight</span> <span class="o">=</span> <span class="n">mapdfn_cell_weights</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cell_fracture_id</span><span class="p">,</span>
                                                    <span class="n">origin</span><span class="p">,</span> <span class="n">nx</span><span class="p">,</span> <span class="n">ny</span><span class="p">,</span> <span class="n">cell_size</span><span class="p">,</span>
                                                    <span class="n">cell_area</span><span class="p">)</span>
@@ -232,16 +244,105 @@
                                                    <span class="n">correction_factor</span><span class="p">,</span>
                                                    <span class="n">cell_fracture_weight</span><span class="p">)</span>
 
+    <span class="n">_print_summary</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cell_fracture_id</span><span class="p">,</span> <span class="n">porosity</span><span class="p">,</span> <span class="n">k_iso</span><span class="p">,</span> <span class="n">k_aniso</span><span class="p">,</span>
+                   <span class="n">cell_size</span><span class="p">,</span> <span class="n">num_cells</span><span class="p">)</span>
+
     <span class="c1"># write evereything to files</span>
     <span class="n">write_h5_files</span><span class="p">(</span><span class="n">filenames</span><span class="p">,</span> <span class="n">nx</span><span class="p">,</span> <span class="n">ny</span><span class="p">,</span> <span class="n">nz</span><span class="p">,</span> <span class="n">cell_size</span><span class="p">,</span> <span class="n">cell_fracture_id</span><span class="p">,</span> <span class="n">k_iso</span><span class="p">,</span>
                    <span class="n">k_aniso</span><span class="p">,</span> <span class="n">porosity</span><span class="p">,</span> <span class="n">matrix_perm</span><span class="p">,</span> <span class="n">tortuosity_factor</span><span class="p">,</span>
                    <span class="n">matrix_on</span><span class="p">,</span> <span class="n">h5origin</span><span class="p">)</span>
 
     <span class="bp">self</span><span class="o">.</span><span class="n">print_log</span><span class="p">(</span><span class="s1">&#39;=&#39;</span> <span class="o">*</span> <span class="mi">80</span><span class="p">)</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">print_log</span><span class="p">(</span><span class="s2">&quot;* MAPDFN Complete&quot;</span><span class="p">)</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">print_log</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">&quot;* MAPDFN Complete. Total time : </span><span class="si">{</span><span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">t_start</span><span class="si">:</span><span class="s2">0.2f</span><span class="si">}</span><span class="s2"> seconds&quot;</span><span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">print_log</span><span class="p">(</span><span class="s1">&#39;=&#39;</span> <span class="o">*</span> <span class="mi">80</span><span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">print_log</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span></div>
 
+
+
+
+<span class="n">_LOGO</span> <span class="o">=</span> <span class="sa">r</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2"> +---+---+---+---+---+</span>
+<span class="s2"> |   |   |   |###/###|</span>
+<span class="s2"> +---+---+---+--/+---+    __  __     _     ____     ____   _____  _   _</span>
+<span class="s2"> |   |   |###|#/#|   |   |  \/  |   / \   |  _ \   |  _ \ |  ___|| \ | |</span>
+<span class="s2"> +---+---+---+/--+---+   | |\/| |  / _ \  | |_) |  | | | || |_   |  \| |</span>
+<span class="s2"> |   |###|###/   |   |   | |  | | / ___ \ |  __/   | |_| ||  _|  | |\  |</span>
+<span class="s2"> +---+---+--/+---+---+   |_|  |_|/_/   \_\|_|      |____/ |_|    |_| \_|</span>
+<span class="s2"> |###|###|#/#|   |   |</span>
+<span class="s2"> +---+---+/--+---+---+</span>
+<span class="s2">                          DFN  --&gt;  ECPM   |   dfnWorks</span>
+<span class="s2">&quot;&quot;&quot;</span>
+
+<span class="n">_CELL_AREA_MODES</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">&quot;flat&quot;</span><span class="p">:</span> <span class="s2">&quot;full cut across each tagged cell (w = 1)&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;normal&quot;</span><span class="p">:</span> <span class="s2">&quot;mean section area per fracture (w = 1/||n||_1)&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;section&quot;</span><span class="p">:</span> <span class="s2">&quot;exact plane-cell section area&quot;</span><span class="p">,</span>
+<span class="p">}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_print_parameters</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cell_size</span><span class="p">,</span> <span class="n">matrix_perm</span><span class="p">,</span> <span class="n">matrix_porosity</span><span class="p">,</span>
+                      <span class="n">matrix_on</span><span class="p">,</span> <span class="n">tortuosity_factor</span><span class="p">,</span> <span class="n">cell_area</span><span class="p">,</span>
+                      <span class="n">correction_factor</span><span class="p">,</span> <span class="n">lump_diag_terms</span><span class="p">,</span> <span class="n">output_dir</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Print the mapdfn_ecpm parameters in effect. &quot;&quot;&quot;</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">print_log</span><span class="p">(</span><span class="s2">&quot;Parameters&quot;</span><span class="p">)</span>
+    <span class="n">rows</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="p">(</span><span class="s2">&quot;Cell size&quot;</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">cell_size</span><span class="si">}</span><span class="s2"> m&quot;</span><span class="p">),</span>
+        <span class="p">(</span><span class="s2">&quot;Matrix permeability&quot;</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">matrix_perm</span><span class="si">:</span><span class="s2">0.3e</span><span class="si">}</span><span class="s2"> m^2&quot;</span><span class="p">),</span>
+        <span class="p">(</span><span class="s2">&quot;Matrix porosity&quot;</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">matrix_porosity</span><span class="si">:</span><span class="s2">0.3e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">),</span>
+        <span class="p">(</span><span class="s2">&quot;Matrix cells&quot;</span><span class="p">,</span> <span class="s2">&quot;on (all cells active)&quot;</span> <span class="k">if</span> <span class="n">matrix_on</span> <span class="k">else</span>
+         <span class="s2">&quot;off (non-fracture cells inactive in materials.h5)&quot;</span><span class="p">),</span>
+        <span class="p">(</span><span class="s2">&quot;Tortuosity factor&quot;</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">tortuosity_factor</span><span class="si">:</span><span class="s2">0.3e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">),</span>
+        <span class="p">(</span><span class="s2">&quot;Cell area weighting&quot;</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">cell_area</span><span class="si">}</span><span class="s2"> : </span><span class="si">{</span><span class="n">_CELL_AREA_MODES</span><span class="p">[</span><span class="n">cell_area</span><span class="p">]</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">),</span>
+        <span class="p">(</span><span class="s2">&quot;Stair-step correction&quot;</span><span class="p">,</span> <span class="s2">&quot;on&quot;</span> <span class="k">if</span> <span class="n">correction_factor</span> <span class="k">else</span> <span class="s2">&quot;off&quot;</span><span class="p">),</span>
+        <span class="p">(</span><span class="s2">&quot;Off-diagonal perm terms&quot;</span><span class="p">,</span>
+         <span class="s2">&quot;lumped onto diagonal&quot;</span> <span class="k">if</span> <span class="n">lump_diag_terms</span> <span class="k">else</span> <span class="s2">&quot;discarded&quot;</span><span class="p">),</span>
+        <span class="p">(</span><span class="s2">&quot;Output directory&quot;</span><span class="p">,</span> <span class="n">output_dir</span><span class="p">),</span>
+    <span class="p">]</span>
+    <span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">print_log</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;--&gt; </span><span class="si">{</span><span class="n">label</span><span class="si">:</span><span class="s2">&lt;26</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">value</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">print_log</span><span class="p">(</span><span class="s2">&quot;&quot;</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_print_summary</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cell_fracture_id</span><span class="p">,</span> <span class="n">porosity</span><span class="p">,</span> <span class="n">k_iso</span><span class="p">,</span> <span class="n">k_aniso</span><span class="p">,</span>
+                   <span class="n">cell_size</span><span class="p">,</span> <span class="n">num_cells</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Print the fracture cell count, pore volume, and permeability range. &quot;&quot;&quot;</span>
+    <span class="n">frac_cells</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span>
+        <span class="p">[</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span><span class="p">,</span> <span class="n">fracs</span> <span class="ow">in</span> <span class="n">cell_fracture_id</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">fracs</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">],</span>
+        <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">print_log</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">Mapping summary&quot;</span><span class="p">)</span>
+    <span class="n">num_frac_cells</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">frac_cells</span><span class="p">)</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">print_log</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">&quot;--&gt; </span><span class="si">{</span><span class="s1">&#39;Fracture cells&#39;</span><span class="si">:</span><span class="s2">&lt;26</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">num_frac_cells</span><span class="si">}</span><span class="s2"> of </span><span class="si">{</span><span class="n">num_cells</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="mi">100</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">num_frac_cells</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">num_cells</span><span class="si">:</span><span class="s2">0.2f</span><span class="si">}</span><span class="s2">%)&quot;</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">num_frac_cells</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">print_log</span><span class="p">(</span><span class="s2">&quot;--&gt; Warning: no cells intersect the DFN&quot;</span><span class="p">,</span> <span class="s1">&#39;warning&#39;</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">print_log</span><span class="p">(</span><span class="s2">&quot;&quot;</span><span class="p">)</span>
+        <span class="k">return</span>
+    <span class="n">ecpm_volume</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">porosity</span><span class="p">[</span><span class="n">frac_cells</span><span class="p">])</span> <span class="o">*</span> <span class="n">cell_size</span><span class="o">**</span><span class="mi">3</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">print_log</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;--&gt; </span><span class="si">{</span><span class="s1">&#39;ECPM fracture pore volume&#39;</span><span class="si">:</span><span class="s2">&lt;26</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">ecpm_volume</span><span class="si">:</span><span class="s2">0.3e</span><span class="si">}</span><span class="s2"> m^3&quot;</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">&quot;surface_area&quot;</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">surface_area</span><span class="p">)</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">aperture</span><span class="p">):</span>
+        <span class="n">dfn_volume</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">aperture</span><span class="p">)</span> <span class="o">*</span>
+                                  <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">surface_area</span><span class="p">)))</span>
+        <span class="k">if</span> <span class="n">dfn_volume</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">print_log</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">&quot;--&gt; </span><span class="si">{</span><span class="s1">&#39;DFN fracture pore volume&#39;</span><span class="si">:</span><span class="s2">&lt;26</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">dfn_volume</span><span class="si">:</span><span class="s2">0.3e</span><span class="si">}</span><span class="s2"> m^3 (ECPM / DFN = </span><span class="si">{</span><span class="n">ecpm_volume</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">dfn_volume</span><span class="si">:</span><span class="s2">0.3f</span><span class="si">}</span><span class="s2">)&quot;</span>
+            <span class="p">)</span>
+    <span class="n">phi</span> <span class="o">=</span> <span class="n">porosity</span><span class="p">[</span><span class="n">frac_cells</span><span class="p">]</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">print_log</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">&quot;--&gt; </span><span class="si">{</span><span class="s1">&#39;Porosity (fracture cells)&#39;</span><span class="si">:</span><span class="s2">&lt;26</span><span class="si">}</span><span class="s2">: min </span><span class="si">{</span><span class="n">phi</span><span class="o">.</span><span class="n">min</span><span class="p">()</span><span class="si">:</span><span class="s2">0.3e</span><span class="si">}</span><span class="s2">, mean </span><span class="si">{</span><span class="n">phi</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">0.3e</span><span class="si">}</span><span class="s2">, max </span><span class="si">{</span><span class="n">phi</span><span class="o">.</span><span class="n">max</span><span class="p">()</span><span class="si">:</span><span class="s2">0.3e</span><span class="si">}</span><span class="s2">&quot;</span>
+    <span class="p">)</span>
+    <span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">values</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">&quot;k iso&quot;</span><span class="p">,</span> <span class="n">k_iso</span><span class="p">[</span><span class="n">frac_cells</span><span class="p">]),</span>
+                          <span class="p">(</span><span class="s2">&quot;k x&quot;</span><span class="p">,</span> <span class="n">k_aniso</span><span class="p">[</span><span class="n">frac_cells</span><span class="p">,</span> <span class="mi">0</span><span class="p">]),</span>
+                          <span class="p">(</span><span class="s2">&quot;k y&quot;</span><span class="p">,</span> <span class="n">k_aniso</span><span class="p">[</span><span class="n">frac_cells</span><span class="p">,</span> <span class="mi">1</span><span class="p">]),</span>
+                          <span class="p">(</span><span class="s2">&quot;k z&quot;</span><span class="p">,</span> <span class="n">k_aniso</span><span class="p">[</span><span class="n">frac_cells</span><span class="p">,</span> <span class="mi">2</span><span class="p">])):</span>
+        <span class="n">positive</span> <span class="o">=</span> <span class="n">values</span><span class="p">[</span><span class="n">values</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">]</span>
+        <span class="n">geo_mean</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">positive</span><span class="p">)))</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">positive</span><span class="p">)</span> <span class="k">else</span> <span class="mf">0.0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">print_log</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;--&gt; </span><span class="si">{</span><span class="n">label</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s1">&#39; (fracture cells)&#39;</span><span class="si">:</span><span class="s2">&lt;26</span><span class="si">}</span><span class="s2">: min </span><span class="si">{</span><span class="n">values</span><span class="o">.</span><span class="n">min</span><span class="p">()</span><span class="si">:</span><span class="s2">0.3e</span><span class="si">}</span><span class="s2">, geo-mean </span><span class="si">{</span><span class="n">geo_mean</span><span class="si">:</span><span class="s2">0.3e</span><span class="si">}</span><span class="s2">, max </span><span class="si">{</span><span class="n">values</span><span class="o">.</span><span class="n">max</span><span class="p">()</span><span class="si">:</span><span class="s2">0.3e</span><span class="si">}</span><span class="s2"> m^2&quot;</span>
+        <span class="p">)</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">print_log</span><span class="p">(</span><span class="s2">&quot;&quot;</span><span class="p">)</span>
 </pre></div>
 
            </div>

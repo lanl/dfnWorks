@@ -7,14 +7,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>pydfnworks.dfnGraph.bigrafv.write_graph_uge &mdash; dfnWorks 2.13.1 (Released 9-12-2026) documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=03e43079" />
-      <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
 
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
       <script src="../../../../_static/documentation_options.js?v=5e06ed3c"></script>
-      <script src="../../../../_static/doctools.js?v=9bcbadda"></script>
-      <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../../../../genindex.html" />
     <link rel="search" title="Search" href="../../../../search.html" /> 
@@ -90,19 +90,21 @@
 <div class="viewcode-block" id="write_graph_uge">
 <a class="viewcode-back" href="../../../../pydfnGraph.html#pydfnworks.dfnGraph.bigrafv.write_graph_uge.write_graph_uge">[docs]</a>
 <span></span><span class="k">def</span><span class="w"> </span><span class="nf">write_graph_uge</span><span class="p">(</span><span class="n">cells_df</span><span class="p">,</span> <span class="n">conns_df</span><span class="p">,</span> <span class="n">filename</span><span class="o">=</span><span class="s2">&quot;full_mesh_vol_area.uge&quot;</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    Write the cell and connection tables to a PFLOTRAN unstructured grid (``.uge``) file.</span>
+<span class="w">    </span><span class="sa">r</span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Write the control-volume and connection tables to a PFLOTRAN explicit</span>
+<span class="sd">    unstructured grid (``.uge``) file.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    cells_df : pandas.DataFrame</span>
-<span class="sd">        Cell table with columns ``id``, ``x``, ``y``, ``z`` and ``volume``.</span>
+<span class="sd">        Control-volume table with columns ``id``, ``x``, ``y``, ``z``, and</span>
+<span class="sd">        ``volume``.</span>
 <span class="sd">    conns_df : pandas.DataFrame</span>
 <span class="sd">        Connection table from :func:`compute_graph_to_pflotran_geometries`,</span>
-<span class="sd">        with columns ``i``, ``j``, ``xp``, ``yp``, ``zp`` and ``ahat``.</span>
+<span class="sd">        with columns ``i``, ``j``, ``xp``, ``yp``, ``zp``, and ``ahat``.</span>
 <span class="sd">    filename : str, optional</span>
-<span class="sd">        Name of the ``.uge`` file to write. An existing file is overwritten.</span>
-<span class="sd">        Default is ``&quot;full_mesh_vol_area.uge&quot;``.</span>
+<span class="sd">        Name of the ``.uge`` file. An existing file is overwritten. Default</span>
+<span class="sd">        is ``&quot;full_mesh_vol_area.uge&quot;``.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -119,7 +121,10 @@
 <span class="sd">        &lt;i&gt;  &lt;j&gt;  &lt;xp&gt;  &lt;yp&gt;  &lt;zp&gt;  &lt;ahat&gt;</span>
 <span class="sd">        ...</span>
 
-<span class="sd">    Values are tab separated. Floats are written in scientific notation</span>
+<span class="sd">    Each cell line gives a pressure point and control-volume size, and each</span>
+<span class="sd">    connection line gives the computational face location and the</span>
+<span class="sd">    effective connection area :math:`\hat{A}_{ij}`. Values are</span>
+<span class="sd">    tab-separated. Floating-point values are written in scientific notation</span>
 <span class="sd">    with 16 digits after the decimal point (``:.16E``).</span>
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="s2">&quot;w&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>

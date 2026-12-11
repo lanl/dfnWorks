@@ -7,14 +7,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>pydfnworks.dfnGraph.bigrafv.dump_h5_file_for_graph_perm &mdash; dfnWorks 2.13.1 (Released 9-12-2026) documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=03e43079" />
-      <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
 
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
       <script src="../../../../_static/documentation_options.js?v=5e06ed3c"></script>
-      <script src="../../../../_static/doctools.js?v=9bcbadda"></script>
-      <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../../../../genindex.html" />
     <link rel="search" title="Search" href="../../../../search.html" /> 
@@ -95,21 +95,23 @@
 <div class="viewcode-block" id="dump_h5_file_for_graph_perm">
 <a class="viewcode-back" href="../../../../pydfnGraph.html#pydfnworks.dfnGraph.bigrafv.dump_h5_file_for_graph_perm.dump_h5_file_for_graph_perm">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">dump_h5_file_for_graph_perm</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cells_df</span><span class="p">,</span> <span class="n">filename</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    Write cell ids and permeabilities to an HDF5 file for PFLOTRAN.</span>
+<span class="w">    </span><span class="sa">r</span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Write the control-volume ids and permeabilities to an HDF5 file for</span>
+<span class="sd">    PFLOTRAN.</span>
 
-<span class="sd">    Each fracture cell gets its fracture&#39;s permeability. Each boundary</span>
-<span class="sd">    helper cell gets the permeability of its parent fracture.</span>
+<span class="sd">    Each fracture control volume is assigned the permeability of its</span>
+<span class="sd">    fracture, and each boundary helper cell is assigned the permeability of</span>
+<span class="sd">    the fracture to which it belongs.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    self : object</span>
 <span class="sd">        DFN Class. ``perm`` and ``num_frac`` must be set.</span>
 <span class="sd">    cells_df : pandas.DataFrame</span>
-<span class="sd">        Cell table from :func:`convert_graph_to_data_frames`, with columns</span>
-<span class="sd">        ``id``, ``row_type`` and ``parent_cell_id``.</span>
+<span class="sd">        Control-volume table from :func:`convert_graph_to_data_frames`, with</span>
+<span class="sd">        columns ``id``, ``row_type``, and ``parent_cell_id``.</span>
 <span class="sd">    filename : str</span>
-<span class="sd">        Name of the HDF5 file to write, e.g. ``&quot;dfn_properties.h5&quot;``.</span>
+<span class="sd">        Name of the HDF5 file, e.g., ``&quot;dfn_properties.h5&quot;``.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -117,12 +119,14 @@
 
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
-<span class="sd">    Hydraulic properties must be set on the DFN object first, with</span>
-<span class="sd">    ``DFN.assign_hydraulic_properties()``. Permeability is assumed to be</span>
-<span class="sd">    isotropic. The file has two datasets, ``Cell Ids`` and ``Permeability``.</span>
+<span class="sd">    The hydraulic properties must first be assigned with</span>
+<span class="sd">    ``DFN.assign_hydraulic_properties()``. The present implementation</span>
+<span class="sd">    assumes isotropic fracture permeability, :math:`\mathbf{K}_i = k_i</span>
+<span class="sd">    \mathbf{I}`. The file contains two datasets, ``Cell Ids`` and</span>
+<span class="sd">    ``Permeability``.</span>
 
-<span class="sd">    Logs an error and exits if ``self.perm`` does not have exactly one value</span>
-<span class="sd">    per fracture.</span>
+<span class="sd">    The run terminates with an error if ``self.perm`` does not contain</span>
+<span class="sd">    exactly one value per fracture.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">cells_df_copy</span> <span class="o">=</span> <span class="n">cells_df</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
 

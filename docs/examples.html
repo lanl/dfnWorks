@@ -8,14 +8,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Examples &mdash; dfnWorks 2.13.1 (Released 9-12-2026) documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
-      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
 
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
       <script src="_static/documentation_options.js?v=5e06ed3c"></script>
-      <script src="_static/doctools.js?v=9bcbadda"></script>
-      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/js/theme.js"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
@@ -124,7 +124,7 @@
 <p>Location: examples/4_user_rects/</p>
 <p>This test case consists of four user defined rectangular fractures within a a cubic domain with sides of length one meter. The network of four fractures, each colored by material ID. The computational mesh is overlaid on the fractures. This image is created by loading the file full_mesh.inp. located in the job folder into Paraview.</p>
 <figure class="align-center" id="id1">
-<a class="reference internal image-reference" href="_images/4_user_rectangles.png"><img alt="alternate text" src="_images/4_user_rectangles.png" style="width: 1795.0px; height: 645.1px;" />
+<a class="reference internal image-reference" href="_images/4_user_rectangles.png"><img alt="alternate text" height="645" src="_images/4_user_rectangles.png" width="1795" />
 </a>
 <figcaption>
 <p><span class="caption-text"><em>The meshed network of four rectangular fractures.</em></span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
@@ -144,7 +144,7 @@ Trajectories can be visualized by loading the files part_*.inp, in the folder ou
 <p>Location: examples/4_user_ell_uniform/</p>
 <p>This test case consists of four user defined elliptical fractures within a a cubic domain with sides of length one meter. In this case the ellipses are approximated using 8 vertices. We have set the meshing resolution to be uniform by including the argument <code class="docutils literal notranslate"><span class="pre">uniform_mesh=True</span></code> in the <code class="docutils literal notranslate"><span class="pre">mesh_network</span></code> call in driver.py.</p>
 <figure class="align-center" id="id2">
-<a class="reference internal image-reference" href="_images/4_user_ellipses.png"><img alt="alternate text" src="_images/4_user_ellipses.png" style="width: 1850.1000000000001px; height: 656.8000000000001px;" />
+<a class="reference internal image-reference" href="_images/4_user_ellipses.png"><img alt="alternate text" height="657" src="_images/4_user_ellipses.png" width="1850" />
 </a>
 <figcaption>
 <p><span class="caption-text"><em>The uniformly meshed network of four circular fractures.</em></span><a class="headerlink" href="#id2" title="Link to this image"></a></p>
@@ -156,7 +156,7 @@ Trajectories can be visualized by loading the files part_*.inp, in the folder ou
 <p>Location: examples/exp/</p>
 <p>This test case consists of a family of fractures whose size is exponentially distributed with a minimum size of 1m and a maximum size of 50m. The domain is cubic with an edge length of 10m. All input parameters for the generator can be found in tests/gen_exponential_dist.dat.  We have changed the flow direction to be aligned with the y-axis by modifying the PFLOTRAN input card dfn_explicit.in</p>
 <figure class="align-center" id="id3">
-<a class="reference internal image-reference" href="_images/exp_pressure.png"><img alt="alternate text" src="_images/exp_pressure.png" style="width: 222.0px; height: 157.60000000000002px;" />
+<a class="reference internal image-reference" href="_images/exp_pressure.png"><img alt="alternate text" height="158" src="_images/exp_pressure.png" width="222" />
 </a>
 <figcaption>
 <p><span class="caption-text"><em>Pressure solution on with rectangular fractures whose lengths following a exponential distribution. Gradient is aligned with the Y-Axis</em></span><a class="headerlink" href="#id3" title="Link to this image"></a></p>
@@ -170,7 +170,7 @@ Trajectories can be visualized by loading the files part_*.inp, in the folder ou
 <p>High pressure (red) Dirichlet boundary conditions are applied on the edge of the fractures along the boundary X = -7.5, and low pressure (blue) boundary conditions are applied on the edges of the fractures at the boundary X = 7.5.</p>
 <p>dfnTrans starts from reconstruction of local velocity field: Darcy fluxes obtained using dfnFlow are used to reconstruct the local velocity field, which is used for particle tracking on the DFN.</p>
 <figure class="align-center">
-<a class="reference internal image-reference" href="_images/tpl_3images.png"><img alt="alternate text" src="_images/tpl_3images.png" style="width: 360.0px; height: 202.5px;" />
+<a class="reference internal image-reference" href="_images/tpl_3images.png"><img alt="alternate text" height="202" src="_images/tpl_3images.png" width="360" />
 </a>
 </figure>
 </section>
@@ -179,14 +179,14 @@ Trajectories can be visualized by loading the files part_*.inp, in the folder ou
 <p>Location: examples/pruning/</p>
 <p>This example uses a graph representation of a DFN to isolate the 2-core. The pruned DFN has all dead end fractures of the network are removed. This example has two run_explicit.py scripts. The first creates the original DFN and identifies the 2-core using networkx (<a class="reference external" href="https://networkx.github.io/">https://networkx.github.io/</a>). The second meshes the DFN corresponding to the 2-core of the graph and then runs flow and transport. The 2 core network is in a sub-directory 2-core. The original network has 207 fractures and the 2-core has 79 fractures.</p>
 <figure class="align-center" id="id4">
-<a class="reference internal image-reference" href="_images/dfn_2_core.png"><img alt="alternate text" src="_images/dfn_2_core.png" style="width: 1119.8999999999999px; height: 433.5px;" />
+<a class="reference internal image-reference" href="_images/dfn_2_core.png"><img alt="alternate text" height="434" src="_images/dfn_2_core.png" width="1120" />
 </a>
 <figcaption>
 <p><span class="caption-text"><em>(left) Graph based on DFN topology. Each vertex is a fracture in the network. The inflow boundary is colored blue and the outflow is colored red. (right) 2-Core of the graph to the left.</em></span><a class="headerlink" href="#id4" title="Link to this image"></a></p>
 </figcaption>
 </figure>
 <figure class="align-center" id="id5">
-<a class="reference internal image-reference" href="_images/pruned_network.png"><img alt="alternate text" src="_images/pruned_network.png" style="width: 777.35px; height: 328.8px;" />
+<a class="reference internal image-reference" href="_images/pruned_network.png"><img alt="alternate text" height="329" src="_images/pruned_network.png" width="777" />
 </a>
 <figcaption>
 <p><span class="caption-text"><em>(left) Original DFN (right) DFN corresponding to the 2-core of the DFN to the left.</em></span><a class="headerlink" href="#id5" title="Link to this image"></a></p>

@@ -7,14 +7,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>pydfnworks.dfnGraph.bigrafv.extract_graph_boundaries_from_dfn &mdash; dfnWorks 2.13.1 (Released 9-12-2026) documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=03e43079" />
-      <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
 
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
       <script src="../../../../_static/documentation_options.js?v=5e06ed3c"></script>
-      <script src="../../../../_static/doctools.js?v=9bcbadda"></script>
-      <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../../../../genindex.html" />
     <link rel="search" title="Search" href="../../../../search.html" /> 
@@ -93,27 +93,29 @@
 <a class="viewcode-back" href="../../../../pydfnGraph.html#pydfnworks.dfnGraph.bigrafv.extract_graph_boundaries_from_dfn.parse_boundary_ex">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">parse_boundary_ex</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">G</span><span class="p">,</span> <span class="n">intersection_list_path</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    Read ``intersection_list.dat`` and return its boundary rows.</span>
+<span class="sd">    Read the boundary intersections from ``intersection_list.dat``.</span>
 
-<span class="sd">    A boundary row joins one domain face (negative id ``-1`` to ``-6``) to</span>
-<span class="sd">    one fracture (positive id).</span>
+<span class="sd">    A boundary intersection joins one fracture (positive id) to one domain</span>
+<span class="sd">    face (negative id, ``-1`` to ``-6``).</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    self : object</span>
 <span class="sd">        DFN Class.</span>
 <span class="sd">    G : networkx.Graph</span>
-<span class="sd">        Bipartite graph of the DFN. Not used; kept so all BiGraFV</span>
-<span class="sd">        functions take the same arguments.</span>
+<span class="sd">        Bipartite graph of the DFN. Not used; retained so that all BiGraFV</span>
+<span class="sd">        functions share the same arguments.</span>
 <span class="sd">    intersection_list_path : str</span>
 <span class="sd">        Path to the dfnWorks ``intersection_list.dat`` file. Each line is</span>
-<span class="sd">        ``f1 f2 x y z length``, whitespace separated.</span>
+<span class="sd">        ``f1 f2 x y z length``, separated by whitespace.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    pandas.DataFrame</span>
-<span class="sd">        Boundary table with columns ``neg_id``, ``id``, ``x``, ``y``, ``z``</span>
-<span class="sd">        and ``length``, where ``id`` is the fracture id.</span>
+<span class="sd">        Boundary intersection table with columns ``neg_id``, ``id``, ``x``,</span>
+<span class="sd">        ``y``, ``z``, and ``length``, where ``id`` is the fracture id,</span>
+<span class="sd">        ``(x, y, z)`` is the boundary point, and ``length`` is the</span>
+<span class="sd">        intersection width.</span>
 
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
@@ -130,8 +132,8 @@
 <span class="sd">    ``-6``      ``back_s``</span>
 <span class="sd">    ==========  ===========</span>
 
-<span class="sd">    Empty lines, the ``f1`` header line, lines with fewer than six fields</span>
-<span class="sd">    and lines that are not numeric are skipped.</span>
+<span class="sd">    Empty lines, the ``f1`` header line, lines with fewer than six fields,</span>
+<span class="sd">    and non-numeric lines are skipped.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="n">BOUNDARY_NAME_TO_NEG_ID</span> <span class="o">=</span> <span class="p">{</span>
@@ -196,10 +198,10 @@
     <span class="n">selected_boundary_ids</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
 <span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    Read the boundary connections from a dfnWorks intersection list.</span>
+<span class="sd">    Read the boundary intersections from a dfnWorks intersection list.</span>
 
-<span class="sd">    Calls :func:`parse_boundary_ex`, then keeps only the faces in</span>
-<span class="sd">    ``selected_boundary_ids`` if it is given.</span>
+<span class="sd">    Calls :func:`parse_boundary_ex` and, if ``selected_boundary_ids`` is</span>
+<span class="sd">    given, retains only the intersections on those faces.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -208,22 +210,22 @@
 <span class="sd">    G : networkx.Graph</span>
 <span class="sd">        Bipartite graph of the DFN.</span>
 <span class="sd">    intersection_list_path : str, optional</span>
-<span class="sd">        Path to the dfnWorks ``intersection_list.dat`` file.</span>
-<span class="sd">        Default is ``&quot;./dfnGen_output/intersection_list.dat&quot;``.</span>
+<span class="sd">        Path to the dfnWorks ``intersection_list.dat`` file. Default is</span>
+<span class="sd">        ``&quot;./dfnGen_output/intersection_list.dat&quot;``.</span>
 <span class="sd">    selected_boundary_ids : list of int or None, optional</span>
-<span class="sd">        Boundary face ids to keep, e.g. ``[-3, -5]`` for the left and</span>
-<span class="sd">        right faces only. If ``None``, all six faces are kept.</span>
-<span class="sd">        Default is ``None``.</span>
+<span class="sd">        Boundary face ids to retain, e.g., ``[-3, -5]`` for the left and</span>
+<span class="sd">        right faces. If ``None``, all six faces are retained. Default is</span>
+<span class="sd">        ``None``.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    pandas.DataFrame</span>
-<span class="sd">        Boundary table with columns ``neg_id``, ``id``, ``x``, ``y``, ``z``</span>
-<span class="sd">        and ``length``.</span>
+<span class="sd">        Boundary intersection table with columns ``neg_id``, ``id``, ``x``,</span>
+<span class="sd">        ``y``, ``z``, and ``length``.</span>
 
 <span class="sd">    See Also</span>
 <span class="sd">    --------</span>
-<span class="sd">    parse_boundary_ex : Low-level parser for ``intersection_list.dat``.</span>
+<span class="sd">    parse_boundary_ex : Parser for ``intersection_list.dat``.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">boundaries_df</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">parse_boundary_ex</span><span class="p">(</span>
         <span class="n">G</span><span class="p">,</span>
