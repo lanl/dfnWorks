@@ -38,7 +38,6 @@ def mapdfn_porosity(num_cells, cell_fracture_id, aperture, cell_size,
         None
     """
 
-    local_print_log(f'--> Upscaling porosity')
     porosity = np.zeros(num_cells, '=f8')
     for cell_id, fractures in cell_fracture_id.items():
         if len(fractures) > 0:
@@ -99,7 +98,6 @@ def mapdfn_perm_iso(num_cells, cell_fracture_id, perm, aperture, porosity, cell_
   
     """
 
-    local_print_log(f'--> Computing Isotropic Permeability')
     k_iso = np.full(num_cells, matrix_perm, '=f8')
     for cell_id, fractures in cell_fracture_id.items():
         local_perm  = 0
@@ -187,7 +185,6 @@ def mapdfn_perm_aniso(num_frac,
         None
 
     """
-    local_print_log(f'--> Computing anisotropic permeability')
 
     #quick error check
     fracture_trans = np.zeros((num_frac, 3), '=f8')
@@ -348,7 +345,7 @@ def mapdfn_upscale(self, num_cells, cell_fracture_id, cell_size,
     -----------------
 
     """
-    self.print_log("\n** Starting upscaling **")
+    self.print_log("** Upscaling **")
     t0 = time.time()
     # compute the porosities of the cells
     porosity = mapdfn_porosity(num_cells, cell_fracture_id, self.aperture,
@@ -366,5 +363,5 @@ def mapdfn_upscale(self, num_cells, cell_fracture_id, cell_size,
                                 cell_fracture_weight=cell_fracture_weight)
     t1 = time.time()
     self.print_log(
-        f"** Upscaling Complete. Time required : {t1 - t0:0.2f} seconds **\n")
+        f"** Upscaling complete. Time required : {t1 - t0:0.2f} seconds **")
     return porosity, k_iso, k_aniso
