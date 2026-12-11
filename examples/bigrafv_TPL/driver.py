@@ -50,9 +50,9 @@ DFN.print_domain_parameters()
 
 DFN.create_network()
 
-# Full DFN (optional): mesh the network and run PFLOTRAN on the mesh.
-# Q_dfn is the reference flow rate for the bias correction below.
-# BiGraFV then writes over these files. Uncomment to run.
+# Fully resolved DFN (optional): mesh the network and simulate flow and transport
+# with PFLOTRAN. Q_dfn is the reference flow rate for the global hydraulic bias
+# correction below. The BiGraFV run overwrites these files. Uncomment to run.
 # DFN.mesh_network()
 # DFN.lagrit2pflotran()
 # DFN.pflotran(restart=True, restart_file=restart_file)
@@ -64,7 +64,8 @@ DFN.create_network()
 #                            direction="x",
 #                            darcy_vel_file="darcyvel_001.dat")
 
-# BiGraFV - run PFLOTRAN on the bipartite graph
+# BiGraFV: map the bipartite graph to a finite-volume representation and
+# simulate flow and transport with PFLOTRAN
 G = DFN.create_graph("bipartite", inflow="left", outflow="right")
 DFN.bigrafv(G)
 DFN.pflotran(restart=True, restart_file=restart_file)
@@ -75,9 +76,10 @@ Q_graph = DFN.effective_perm(inflow_pressure=2e6,
                              direction="x",
                              darcy_vel_file="darcyvel_001.dat")
 
-# Bias correction (optional): scale the permeabilities by alpha = Q_dfn / Q_graph
-# and rerun BiGraFV with the tracer so its flow rate matches the full DFN.
-# Requires the full DFN run above. Uncomment to run.
+# Global hydraulic bias correction (optional): scale every fracture permeability
+# by alpha_0 = Q_dfn / Q_graph and repeat the BiGraFV run with the tracer, so that
+# the boundary flow rate matches the fully resolved DFN. Requires the fully
+# resolved DFN run above. Uncomment to run.
 # alpha = Q_dfn / Q_graph
 # DFN.go_home()
 # DFN.perm = DFN.perm * alpha

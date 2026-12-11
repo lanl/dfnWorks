@@ -16,161 +16,182 @@ def bigrafv(self,
             geometry_tol=1e-6,
             boundary_volume_fraction=1e-6):
     r"""
-    BiGraFV: convert the bipartite graph of a DFN into PFLOTRAN unstructured grid input files.
+    Bipartite Graph to Finite-Volume (BiGraFV) algorithm.
 
-    Each fracture becomes one PFLOTRAN cell. Each fracture-fracture
-    intersection becomes one connection. Every fracture that touches a
-    domain boundary gets a small helper cell, and the helper cells are
-    written to one ``.ex`` file per domain face.
+    Transforms the bipartite graph representation of a DFN into a
+    cell-centered, two-point flux finite-volume representation and writes
+    the corresponding PFLOTRAN input files without generating a
+    computational mesh. Each fracture vertex is mapped to a control volume
+    :math:`\Omega_i` with a single pressure point :math:`\mathbf{x}_i`, and
+    each fracture-intersection vertex is mapped to a connection
+    :math:`\sigma_{ij}` between the two corresponding control volumes. Each
+    fracture that intersects a domain boundary is also assigned one boundary
+    helper cell per boundary intersection, and the boundary faces of the
+    helper cells are written to one ``.ex`` file per domain face.
 
-    The pipeline runs these steps in order:
+    The algorithm steps are:
 
-    1. Read boundary rows from ``intersection_list.dat`` with
+    1. Read the boundary intersections from ``intersection_list.dat`` with
        :func:`extract_graph_boundaries_from_dfn`.
-    2. Build the cell and connection tables with
+    2. Construct the control-volume and connection tables with
        :func:`convert_graph_to_data_frames`.
-    3. Place the PFLOTRAN face points and scale the face areas with
+    3. Project each computational face onto the pressure-point connection
+       and compute the effective connection area with
        :func:`compute_graph_to_pflotran_geometries`.
     4. Write the six boundary ``.ex`` files with :func:`write_boundary_ex`.
-    5. Write the cell table to ``cells_filename``. This file is used to add
-       cell attributes to VTK output for visualization.
-    6. Check the cells, connections and ``.ex`` faces with
-       :func:`check_graph_uge`. Any invalid value exits with an error.
+    5. Write the control-volume table to ``cells_filename``. This file is
+       used to add cell attributes to VTK output for visualization.
+    6. Verify the control volumes, connections, and boundary faces with
+       :func:`check_graph_uge`. Any invalid value terminates the run with
+       an error.
     7. Write the PFLOTRAN UGE file with :func:`write_graph_uge`.
-    8. Write cell permeabilities to ``properties_filename`` with
-       :func:`dump_h5_file_for_graph_perm`.
+    8. Write the control-volume permeabilities to ``properties_filename``
+       with :func:`dump_h5_file_for_graph_perm`.
 
     Parameters
     ----------
     self : object
-        DFN Class. Fracture centers, surface areas, apertures and
-        permeabilities must be set on it.
+        DFN Class. Fracture polygons, surface areas, apertures, and
+        permeabilities must be set.
     G : networkx.Graph or None, optional
-        Bipartite graph of the DFN, made with
-        ``DFN.create_graph("bipartite", inflow, outflow)``. If ``None``, it
-        is built with ``inflow="left"`` and ``outflow="right"``. Default is
-        ``None``.
+        Bipartite graph of the DFN, constructed with
+        ``DFN.create_graph("bipartite", inflow, outflow)``. If ``None``, the
+        graph is constructed with ``inflow="left"`` and ``outflow="right"``.
+        Default is ``None``.
 
-        The ``inflow`` and ``outflow`` used to build ``G`` do not change the
-        output and do not select boundaries. BiGraFV skips the ``s`` and
-        ``t`` nodes and reads the boundary rows for all six faces from
-        ``intersection_list.dat``. Use ``selected_boundary_ids`` to limit
-        the faces, and the PFLOTRAN input file to choose which ``.ex`` files
-        carry the boundary conditions.
+        The ``inflow`` and ``outflow`` used to construct ``G`` do not affect
+        the output and do not select the boundaries. BiGraFV omits the
+        source and target vertices ``s`` and ``t`` and reads the boundary
+        intersections of all six domain faces from ``intersection_list.dat``.
+        The faces are restricted with ``selected_boundary_ids``, and the
+        PFLOTRAN input file determines which ``.ex`` files carry the
+        boundary conditions.
     uge_filename : str, optional
-        Name of the PFLOTRAN UGE file to write.
-        Default is ``"full_mesh_vol_area.uge"``.
+        Name of the PFLOTRAN UGE file. Default is
+        ``"full_mesh_vol_area.uge"``.
     intersection_list_path : str, optional
-        Path to the dfnWorks ``intersection_list.dat`` file.
-        Default is ``"./dfnGen_output/intersection_list.dat"``.
+        Path to the dfnWorks ``intersection_list.dat`` file. Default is
+        ``"./dfnGen_output/intersection_list.dat"``.
     selected_boundary_ids : list of int or None, optional
-        Boundary face ids to keep, e.g. ``[-3, -5]`` for the left and right
-        faces only. If ``None``, all six faces are kept. Default is ``None``.
+        Boundary face ids to retain, e.g., ``[-3, -5]`` for the left and
+        right faces. If ``None``, all six faces are retained. Default is
+        ``None``.
     cells_filename : str, optional
-        Name of the text file the cell table is written to.
-        Default is ``"altered_cells_df.dat"``.
+        Name of the text file for the control-volume table. Default is
+        ``"altered_cells_df.dat"``.
     properties_filename : str, optional
-        Name of the HDF5 file the cell permeabilities are written to.
-        Default is ``"dfn_properties.h5"``.
+        Name of the HDF5 file for the control-volume permeabilities. Default
+        is ``"dfn_properties.h5"``.
     boundary_shift : float, optional
-        How far each ``.ex`` face point is moved outward past its boundary
-        helper cell, as a fraction of the distance from the parent cell
-        center. This places the ``.ex`` faces outside the domain. Default is
-        ``0.01``.
+        Outward offset :math:`\omega` of each boundary face beyond its
+        boundary point, as a fraction of the distance from the fracture
+        pressure point. This places every boundary face outside the domain.
+        Default is ``0.01``.
     boundary_area_per_dist : float, optional
-        Face area per unit distance [m] for the ``.ex`` faces. Each face
-        gets area ``boundary_area_per_dist * d``, where ``d`` is the
-        distance from the helper cell to its face point. Default is
-        ``1e-2``.
+        Boundary face area per unit distance :math:`R` [m]. Each boundary
+        face has area :math:`R\,d`, where :math:`d` is the distance from the
+        helper cell to its boundary face. Default is ``1e-2``.
     face_eps : float, optional
-        How close, as a fraction of the connection length, a ``.uge`` face
-        point may get to either cell center. Face points closer than this
-        are moved out to ``face_eps``. Must be between 0 and 0.5.
-        Default is ``0.05``.
+        Minimum fractional distance :math:`\varepsilon_t` of a computational
+        face from either pressure point. Projected faces closer than
+        :math:`\varepsilon_t` are moved to :math:`\varepsilon_t`. Must lie in
+        :math:`(0, 0.5)`. Default is ``0.05``.
     geometry_tol : float, optional
-        Geometric tolerance [m]: the smallest allowed distance between two
-        connected cell centers, and the tolerance for a graph node that
-        sits on a cell center. Default is ``1e-6``.
+        Geometric tolerance [m]. It is the minimum distance between two
+        connected pressure points and the tolerance used to identify an
+        intersection that coincides with a pressure point. Default is
+        ``1e-6``.
     boundary_volume_fraction : float, optional
-        Fraction of its parent cell's volume given to each boundary helper
-        cell. The parent keeps the rest. Default is ``1e-6``.
+        Fraction of the fracture volume assigned to each boundary helper
+        cell. The fracture control volume retains the remainder. Default is
+        ``1e-6``.
 
     Returns
     -------
     cells_df : pandas.DataFrame
-        Cell table, including the boundary helper cells.
+        Control-volume table, including the boundary helper cells.
     conns_df : pandas.DataFrame
-        Connection table with columns ``i``, ``j``, ``xp``, ``yp``, ``zp``
+        Connection table with columns ``i``, ``j``, ``xp``, ``yp``, ``zp``,
         and ``ahat``.
 
     Notes
     -----
     All files are written to the current working directory.
 
-    Logs an error and exits before anything else if ``G`` is not the full
-    bipartite graph from ``DFN.create_graph("bipartite", ...)``: its
-    ``representation`` must be ``"bipartite"``, it must have the
-    ``fractures`` and ``intersections`` sets, and it must contain every
-    fracture ``1`` to ``num_frac``. Pruned or copied graphs are not
-    supported.
+    The run terminates with an error before ``G`` is read or modified if
+    ``G`` is not the complete bipartite graph from
+    ``DFN.create_graph("bipartite", ...)``. The graph ``representation``
+    must be ``"bipartite"``, the graph must contain the ``fractures`` and
+    ``intersections`` sets, and every fracture ``1`` to ``num_frac`` must be
+    present. Pruned or copied graphs are not supported.
 
     **Boundary treatment**
 
-    The boundary construction is recorded here and on the BiGraFV page of
-    the documentation. Every boundary intersection is handled the same way:
+    The boundary construction is not described in the BiGraFV manuscript
+    and is recorded here. Each boundary intersection is treated as follows.
 
-    1. *Boundary rows.* Each row of ``intersection_list.dat`` whose second
-       id is negative (``-1`` to ``-6``: top, bottom, left, front, right,
-       back) is the intersection of fracture ``f1`` with a domain face. It
-       has a boundary point :math:`P` on that face and an intersection
-       length :math:`w`. All six faces are read, unless
-       ``selected_boundary_ids`` limits them.
-    2. *Helper cell.* Each boundary row gets one helper cell located at
-       :math:`P`, exactly on the domain face. It holds
-       ``boundary_volume_fraction`` (default ``1e-6``) of the parent
-       fracture's volume, which is taken from the parent so the total
-       volume is unchanged. It has the parent fracture's permeability
-       :math:`k`.
-    3. *Helper-fracture connection.* The helper cell is connected to its
-       fracture cell (center :math:`X_1`, the polygon centroid). The face
-       point is the midpoint of :math:`P` and :math:`X_1`. Because the
-       helper cell has the fracture's permeability, the face position does
-       not change the flow. The face area is :math:`w\,b`, the
-       intersection length times the fracture aperture :math:`b`.
-    4. *Boundary face* (``.ex``). The face point is placed
-       ``boundary_shift`` (:math:`\omega`, default 1 %) past :math:`P`, on
-       the side away from :math:`X_1`:
-       :math:`P_{ex} = X_1 + (1 + \omega)(P - X_1)`. It is always outside
-       the domain, while every ``.uge`` point is inside it. Its distance
-       from the helper cell is :math:`d = \omega |P - X_1|`, and its area is
-       :math:`A_{ex} = R\,d` with :math:`R` = ``boundary_area_per_dist``
-       (default ``1e-2`` m). The conductance of every boundary face is
-       therefore :math:`k A_{ex} / d = k R`, whatever the geometry.
-    5. *Why the area scales with* :math:`d`. A fixed area (formerly
-       1000 m\ :sup:`2`) on faces this close to the helper cell makes the
-       boundary connection far too strong: the outflow is quantised and
-       solute piles up in the helper cells.
+    1. *Boundary intersections.* Each row of ``intersection_list.dat`` with
+       a negative second id (``-1`` to ``-6``: top, bottom, left, front,
+       right, back) is the intersection of a fracture with a domain face.
+       It defines a boundary point :math:`\mathbf{p}_b` on that face and an
+       intersection width :math:`w`. The intersections of all six faces are
+       read unless ``selected_boundary_ids`` restricts them.
+    2. *Boundary helper cell.* Each boundary intersection is assigned one
+       helper cell with its pressure point at :math:`\mathbf{p}_b`, on the
+       domain face. The helper cell receives a fraction
+       ``boundary_volume_fraction`` (default ``1e-6``) of the fracture
+       volume, which is removed from the fracture control volume so that
+       the total volume is conserved. The helper cell is assigned the
+       permeability :math:`k_i` of its fracture. The boundary helper cell
+       is added to ensure that a boundary cell is connected to the
+       boundary.
+    3. *Helper-cell connection.* The helper cell is connected to the
+       fracture control volume, whose pressure point :math:`\mathbf{x}_i`
+       is the centroid of the final (truncated) fracture polygon. Because
+       the intersection coincides with the helper-cell pressure point, the
+       computational face is placed at the midpoint of :math:`\mathbf{p}_b`
+       and :math:`\mathbf{x}_i`. The two cells share the same permeability,
+       so the face location does not affect the transmissibility. The
+       connection area is :math:`w\,b_i`, the intersection width times the
+       fracture aperture.
+    4. *Boundary face.* The ``.ex`` face is offset by ``boundary_shift``
+       (:math:`\omega`, default 0.01) beyond :math:`\mathbf{p}_b`, away
+       from :math:`\mathbf{x}_i`,
 
-    The boundary face adds a resistance :math:`1 / (k R)` in series with
-    the fracture's resistance from its center to the boundary,
-    :math:`|P - X_1| / (k\,w\,b)`. In ``examples/bigrafv_TPL`` the ratio
-    of the two has a median of 0.7 % and a maximum of 2.9 % over the 775
-    boundary connections. It is small, but it is part of the model and
-    adds to the uncorrected flow bias.
+       .. math::
 
-    ``check_graph_uge`` checks before the ``.uge`` is written that every
-    helper cell, cell center and ``.uge`` face point is inside the domain
-    and every ``.ex`` face point is outside it.
+           \mathbf{p}_{ex} = \mathbf{x}_i + (1 + \omega)(\mathbf{p}_b - \mathbf{x}_i),
+
+       so every boundary face lies outside the domain while every point of
+       the ``.uge`` lies inside it. The distance from the helper cell to the
+       boundary face is :math:`d = \omega \lVert \mathbf{p}_b - \mathbf{x}_i
+       \rVert`, and the face area is :math:`A_{ex} = R\,d`, with
+       :math:`R` = ``boundary_area_per_dist`` (default ``1e-2`` m). Every
+       boundary face therefore has the same conductance per unit
+       permeability, :math:`A_{ex}/d = R`, independent of the geometry.
+
+    The boundary face adds a resistance :math:`1/(k_i R)` in series with
+    the fracture resistance between the pressure point and the boundary,
+    :math:`\lVert \mathbf{p}_b - \mathbf{x}_i \rVert / (k_i\,w\,b_i)`. In
+    ``examples/bigrafv_TPL``, the ratio of the two resistances has a median
+    of 0.7% and a maximum of 2.9% over 775 boundary connections. The
+    contribution is small, but it is part of the reduced model and
+    contributes to the uncorrected flow bias and therefore to
+    :math:`\alpha_0`.
+
+    Before the ``.uge`` is written, :func:`check_graph_uge` verifies that
+    every pressure point and computational face lies inside the domain and
+    that every boundary face lies outside it.
 
     See Also
     --------
-    extract_graph_boundaries_from_dfn : Reads boundary rows from ``intersection_list.dat``.
-    convert_graph_to_data_frames : Builds the cell and connection tables.
-    compute_graph_to_pflotran_geometries : Computes PFLOTRAN face points and areas.
+    extract_graph_boundaries_from_dfn : Reads the boundary intersections.
+    convert_graph_to_data_frames : Constructs the control-volume and connection tables.
+    compute_graph_to_pflotran_geometries : Computes the face locations and connection areas.
     write_boundary_ex : Writes one ``.ex`` file per domain face.
-    check_graph_uge : Checks the tables before the UGE file is written.
+    check_graph_uge : Verifies the tables before the UGE file is written.
     write_graph_uge : Writes the PFLOTRAN UGE file.
-    dump_h5_file_for_graph_perm : Writes cell permeabilities to HDF5.
+    dump_h5_file_for_graph_perm : Writes the control-volume permeabilities.
     """
     self.print_log("\n--> BiGraFV: Starting")
 

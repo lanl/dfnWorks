@@ -4,21 +4,23 @@ import pandas as pd
 
 
 def dump_h5_file_for_graph_perm(self, cells_df, filename):
-    """
-    Write cell ids and permeabilities to an HDF5 file for PFLOTRAN.
+    r"""
+    Write the control-volume ids and permeabilities to an HDF5 file for
+    PFLOTRAN.
 
-    Each fracture cell gets its fracture's permeability. Each boundary
-    helper cell gets the permeability of its parent fracture.
+    Each fracture control volume is assigned the permeability of its
+    fracture, and each boundary helper cell is assigned the permeability of
+    the fracture to which it belongs.
 
     Parameters
     ----------
     self : object
         DFN Class. ``perm`` and ``num_frac`` must be set.
     cells_df : pandas.DataFrame
-        Cell table from :func:`convert_graph_to_data_frames`, with columns
-        ``id``, ``row_type`` and ``parent_cell_id``.
+        Control-volume table from :func:`convert_graph_to_data_frames`, with
+        columns ``id``, ``row_type``, and ``parent_cell_id``.
     filename : str
-        Name of the HDF5 file to write, e.g. ``"dfn_properties.h5"``.
+        Name of the HDF5 file, e.g., ``"dfn_properties.h5"``.
 
     Returns
     -------
@@ -26,12 +28,14 @@ def dump_h5_file_for_graph_perm(self, cells_df, filename):
 
     Notes
     -----
-    Hydraulic properties must be set on the DFN object first, with
-    ``DFN.assign_hydraulic_properties()``. Permeability is assumed to be
-    isotropic. The file has two datasets, ``Cell Ids`` and ``Permeability``.
+    The hydraulic properties must first be assigned with
+    ``DFN.assign_hydraulic_properties()``. The present implementation
+    assumes isotropic fracture permeability, :math:`\mathbf{K}_i = k_i
+    \mathbf{I}`. The file contains two datasets, ``Cell Ids`` and
+    ``Permeability``.
 
-    Logs an error and exits if ``self.perm`` does not have exactly one value
-    per fracture.
+    The run terminates with an error if ``self.perm`` does not contain
+    exactly one value per fracture.
     """
     cells_df_copy = cells_df.copy()
 
