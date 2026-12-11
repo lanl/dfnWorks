@@ -143,7 +143,7 @@ def mapdfn_cell_weights(self, cell_fracture_id, origin, nx, ny, cell_size,
             cell index -> list of weights, parallel to cell_fracture_id
     """
     t0 = time.time()
-    self.print_log(f"--> Computing fracture-cell area weights ({mode})")
+    self.print_log(f"** Computing fracture-cell area weights ({mode}) **")
     normals = np.asarray(self.normal_vectors, dtype=float).reshape(-1, 3)
     normals = normals / np.linalg.norm(normals, axis=1)[:, None]
     l1 = np.abs(normals).sum(axis=1)
@@ -152,6 +152,15 @@ def mapdfn_cell_weights(self, cell_fracture_id, origin, nx, ny, cell_size,
     if mode == "normal":
         for cell, fracs in cell_fracture_id.items():
             cell_fracture_weight[cell] = [1.0 / l1[f] for f in fracs]
+        weights = np.array(
+            [w for ws in cell_fracture_weight.values() for w in ws])
+        if len(weights):
+            self.print_log(
+                f"--> {'Area weight w':<26}: min {weights.min():0.3f}, mean {weights.mean():0.3f}, max {weights.max():0.3f} over {len(weights)} fracture-cell pairs"
+            )
+        self.print_log(
+            f"** Area weights complete. Time required : {time.time() - t0:0.2f} seconds **\n"
+        )
         return cell_fracture_weight
 
     if mode != "section":
@@ -199,7 +208,12 @@ def mapdfn_cell_weights(self, cell_fracture_id, origin, nx, ny, cell_size,
         cell_fracture_weight[c][sl] = w
 
     self.print_log(
-        f"--> Area weights complete: mean w = {weights.mean():0.3f}, "
-        f"{np.sum(weights == 0)} of {len(weights)} tagged pairs have zero area. "
-        f"Time {time.time() - t0:0.2f} s")
+        f"--> {'Area weight w':<26}: min {weights.min():0.3f}, mean {weights.mean():0.3f}, max {weights.max():0.3f} over {len(weights)} fracture-cell pairs"
+    )
+    self.print_log(
+        f"--> {'Zero-area pairs':<26}: {np.sum(weights == 0)} (cells the plane only touches)"
+    )
+    self.print_log(
+        f"** Area weights complete. Time required : {time.time() - t0:0.2f} seconds **\n"
+    )
     return cell_fracture_weight
