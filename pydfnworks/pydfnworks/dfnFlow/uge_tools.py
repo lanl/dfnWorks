@@ -69,10 +69,10 @@ Contents
     lagrit2pflotran
         dfnWorks method. Forwards ``dim`` to :func:`correct_uge_file`.
     check_graph_uge
-        dfnWorks method for BiGraFV. Checks the cell and connection tables of
-        a graph-based ``.uge`` before it is written. None of the LaGriT
-        tolerances or corrections above apply: any invalid value is a
-        construction error, and the run exits.
+        dfnWorks method for BiGraFV. Verifies the control-volume and
+        connection tables of a graph-based ``.uge`` before it is written. The
+        LaGriT tolerances and corrections above do not apply: any invalid
+        value is a construction error, and the run terminates.
 """
 import math
 import os
@@ -822,12 +822,17 @@ _GRAPH_BOUNDARY_FACES = {
 def check_graph_uge(self, cells_df, conns_df, boundary_rows=None,
                     geometry_tol=1e-6):
     """
-    Check a BiGraFV ``.uge`` before it is written, and exit with an error if
-    anything is invalid.
+    Verify a BiGraFV ``.uge`` before it is written, and terminate the run
+    with an error if any value is invalid.
 
-    BiGraFV builds the ``.uge`` directly from the bipartite graph, so none of
-    the LaGriT round-off tolerances or corrections in this module apply: any
-    invalid value is a construction error. Nothing is corrected.
+    BiGraFV constructs the ``.uge`` directly from the bipartite graph, so the
+    LaGriT round-off tolerances and corrections in this module do not apply.
+    Any invalid value is a construction error, and no value is corrected.
+    The checks follow the conditions of a valid TPFA mesh: each control
+    volume has a pressure point and a positive volume, each connection
+    joins exactly two distinct control volumes, the computational face lies
+    strictly between the two pressure points, and the connection area is
+    positive.
 
     Parameters
     ----------
@@ -835,18 +840,19 @@ def check_graph_uge(self, cells_df, conns_df, boundary_rows=None,
         DFN Class. ``self.domain`` (domain size, centered at the origin) is
         used for the domain checks.
     cells_df : pandas.DataFrame
-        Cell table with columns ``id``, ``x``, ``y``, ``z`` and ``volume``.
-        If present, ``row_type``, ``parent_cell_id`` and ``neg_id`` are used
-        to name boundary helper cells in error messages.
+        Control-volume table with columns ``id``, ``x``, ``y``, ``z``, and
+        ``volume``. If present, ``row_type``, ``parent_cell_id``, and
+        ``neg_id`` are used to identify boundary helper cells in the error
+        messages.
     conns_df : pandas.DataFrame
-        Connection table with columns ``i``, ``j``, ``xp``, ``yp``, ``zp``
+        Connection table with columns ``i``, ``j``, ``xp``, ``yp``, ``zp``,
         and ``ahat``, from :func:`compute_graph_to_pflotran_geometries`.
     boundary_rows : dict or None, optional
-        Boundary ``.ex`` faces as returned by :func:`write_boundary_ex`:
+        Boundary faces as returned by :func:`write_boundary_ex`,
         ``{neg_id: [(cell_id, x, y, z, area), ...]}``. If ``None``, the
-        ``.ex`` checks are skipped. Default is ``None``.
+        boundary face checks are skipped. Default is ``None``.
     geometry_tol : float, optional
-        Smallest allowed distance [m] between the two cell centers of a
+        Minimum distance [m] between the two pressure points of a
         connection. Default is ``1e-6``.
 
     Returns
@@ -857,25 +863,29 @@ def check_graph_uge(self, cells_df, conns_df, boundary_rows=None,
     -----
     Checks on the ``.uge``:
 
-    - Cell ids are unique and numbered 1 to N in order.
-    - Cell volumes and connection areas (``ahat``) are finite and > 0.
-    - Every connection refers to existing cells, connects two different
-      cells, and appears only once.
-    - The two cell centers of each connection are at least ``geometry_tol``
-      apart.
-    - Each face point lies on the segment between its two cell centers and
-      strictly between them.
-    - Every cell center and face point is inside the domain (faces
-      included).
+    - Control-volume ids are unique and numbered 1 to N in order.
+    - Control-volume sizes and connection areas (``ahat``) are finite and
+      positive.
+    - Each connection refers to existing control volumes, joins two
+      different control volumes, and appears only once.
+    - The two pressure points of each connection are at least
+      ``geometry_tol`` apart.
+    - Each computational face lies on the line joining its two pressure
+      points and strictly between them.
+    - Every pressure point and computational face lies inside the domain,
+      including its faces.
 
-    Checks on the ``.ex`` faces (when ``boundary_rows`` is given):
+    Checks on the boundary faces (if ``boundary_rows`` is given):
 
-    - Each face refers to an existing cell and has a finite area > 0.
-    - Each face point is strictly outside the domain face it belongs to.
+    - Each boundary face refers to an existing control volume and has a
+      finite, positive area.
+    - Each boundary face lies strictly outside the domain face to which it
+      belongs.
 
     If ``self.domain`` is not set (all zeros), the domain checks are skipped
-    with a warning. If any check fails, one error is logged that gives the
-    number of failures per check and the first few, then the run exits.
+    with a warning. If any check fails, a single error reports the number of
+    failures for each check and the first few cases, and the run
+    terminates.
     """
     max_listed = 5
     failures = []
@@ -907,9 +917,9 @@ def check_graph_uge(self, cells_df, conns_df, boundary_rows=None,
     xyz = cells_df[["x", "y", "z"]].to_numpy(float)
     volume = cells_df["volume"].to_numpy(float)
     if not np.array_equal(ids, np.arange(1, len(ids) + 1)):
-        report("cell ids not numbered 1 to N in order", [f"first id {ids[0]}, last id {ids[-1]}, count {len(ids)}"])
+        report("control-volume ids not numbered 1 to N in order", [f"first id {ids[0]}, last id {ids[-1]}, count {len(ids)}"])
     bad = ~(np.isfinite(volume) & (volume > 0))
-    report("cell volume not finite and > 0",
+    report("control-volume size not finite and positive",
            [f"{describe(int(i))}: {v:.3g}" for i, v in zip(ids[bad], volume[bad])])
     center = {int(i): p for i, p in zip(ids, xyz)}
 
@@ -919,7 +929,7 @@ def check_graph_uge(self, cells_df, conns_df, boundary_rows=None,
     face = conns_df[["xp", "yp", "zp"]].to_numpy(float)
     ahat = conns_df["ahat"].to_numpy(float)
     bad = ~(np.isfinite(ahat) & (ahat > 0))
-    report("connection area not finite and > 0",
+    report("connection area not finite and positive",
            [f"{describe(i)} - {describe(j)}: {a:.3g}" for i, j, a in zip(ci[bad], cj[bad], ahat[bad])])
 
     missing, self_conn, duplicate, coincident, not_between = [], [], [], [], []
@@ -944,11 +954,11 @@ def check_graph_uge(self, cells_df, conns_df, boundary_rows=None,
         off = float(np.linalg.norm(face[k] - (center[i] + t * v))) / L
         if not (0.0 < t < 1.0) or off > 1e-9:
             not_between.append(f"{describe(i)} - {describe(j)}: t = {t:.3g}, offset = {off:.3g} L")
-    report("connection to a cell id that does not exist", missing)
-    report("connection from a cell to itself", self_conn)
+    report("connection to a control volume that does not exist", missing)
+    report("connection from a control volume to itself", self_conn)
     report("duplicate connection", duplicate)
-    report(f"cell centers closer than {geometry_tol:g} m", coincident)
-    report("face point not strictly between the cell centers", not_between)
+    report(f"pressure points closer than {geometry_tol:g} m", coincident)
+    report("computational face not strictly between the pressure points", not_between)
 
     # domain
     size = np.array([self.domain['x'], self.domain['y'], self.domain['z']], float)
@@ -960,14 +970,14 @@ def check_graph_uge(self, cells_df, conns_df, boundary_rows=None,
             return np.any((p < lo - tol) | (p > hi + tol), axis=1)
 
         out = outside(xyz)
-        report("cell center outside the domain",
+        report("pressure point outside the domain",
                [f"{describe(int(i))} at ({p[0]:.6g}, {p[1]:.6g}, {p[2]:.6g})" for i, p in zip(ids[out], xyz[out])])
         out = outside(face)
-        report("connection face point outside the domain",
+        report("computational face outside the domain",
                [f"{describe(i)} - {describe(j)} at ({p[0]:.6g}, {p[1]:.6g}, {p[2]:.6g})"
                 for i, j, p in zip(ci[out], cj[out], face[out])])
     else:
-        self.print_log("--> Warning: domain size not set, skipping the domain checks of the graph .uge", 'warning')
+        self.print_log("--> Warning: domain size is not set; the domain checks of the graph .uge are skipped", 'warning')
         lo = hi = None
 
     # .ex faces
@@ -987,10 +997,10 @@ def check_graph_uge(self, cells_df, conns_df, boundary_rows=None,
                     if not side * (coord - plane) > 0:
                         ex_inside.append(f"boundary_{name}.ex: {describe(cell_id)} at "
                                          f"{'xyz'[axis]} = {coord:.6g} (face at {plane:.6g})")
-        report(".ex face for a cell id that does not exist", ex_missing)
-        report(".ex face area not finite and > 0", ex_area)
-        report(".ex face point not outside the domain", ex_inside)
+        report("boundary face for a control volume that does not exist", ex_missing)
+        report("boundary face area not finite and positive", ex_area)
+        report("boundary face not outside the domain", ex_inside)
 
     if failures:
-        self.print_log("Error. The BiGraFV .uge failed these checks:\n" + "\n".join(failures), 'error')
+        self.print_log("Error. The BiGraFV .uge failed the following checks:\n" + "\n".join(failures), 'error')
     self.print_log("--> Graph .uge checks passed")
