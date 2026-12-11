@@ -136,21 +136,18 @@ def mapdfn_tag_cells(self, origin, num_cells, nx, ny, nz, cell_size):
         None
 
     """
-    self.print_log(f"** Tagging cells in hex mesh that intersect fractures **")
+    self.print_log("** Tagging cells that intersect fractures **")
 
     # creat dictionary
     index_list = range(num_cells)
     cell_fracture_id = {key: [] for key in index_list}
     t0 = time.time()
-    mod = int(self.num_frac / 10)
-    percent = 0
-    if mod < 1: mod = 1
+    mod = max(1, int(self.num_frac / 10))
     for ifrac in range(self.num_frac):
-        if ifrac % mod == 0:
+        if ifrac % mod == 0 and ifrac > 0:
             self.print_log(
-                f'--> Tagging cells for fracture\t{ifrac} of {self.num_frac}\t({percent}%)'
+                f'--> {100 * ifrac / self.num_frac:3.0f}% ({ifrac} of {self.num_frac} fractures, {time.time() - t0:0.1f} s)'
             )
-            percent += 10
         normal = self.normal_vectors[ifrac]
         translation = self.centers[ifrac]
         xrad = self.radii[ifrac][0]
@@ -228,6 +225,19 @@ def mapdfn_tag_cells(self, origin, num_cells, nx, ny, nz, cell_size):
                             break
 
     tnow = time.time() - t0
+    counts = np.array([len(fracs) for fracs in cell_fracture_id.values()])
+    tagged_fracs = set()
+    for fracs in cell_fracture_id.values():
+        tagged_fracs.update(fracs)
     self.print_log(
-        f'** Tagging Cells Complete. Time required : {tnow:0.2f} seconds **')
+        f"--> {'Fracture-cell pairs':<26}: {counts.sum()} in {np.count_nonzero(counts)} cells (max {counts.max() if len(counts) else 0} fractures in one cell)"
+    )
+    self.print_log(
+        f"--> {'Fractures mapped':<26}: {len(tagged_fracs)} of {self.num_frac}")
+    if len(tagged_fracs) < self.num_frac:
+        self.print_log(
+            f"--> Warning: {self.num_frac - len(tagged_fracs)} fractures tag no cells (smaller than the cell size or outside the grid)",
+            'warning')
+    self.print_log(
+        f'** Tagging complete. Time required : {tnow:0.2f} seconds **\n')
     return cell_fracture_id
