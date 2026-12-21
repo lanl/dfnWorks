@@ -2,6 +2,10 @@ title:   Water/CO2 with Natalia's fracture grid
 pres 
      1    0    0   10 50      1 
      
+# hydrostatic initial pressure: 10 MPa at z = 0, -9.737e-3 MPa/m in z
+grad
+1
+all  0.  3  1  10.  -9.737e-3
 #----define the zones to assign permeability. You can directly
 # use the zones provided by LaGrit here using the commented
 # remember "1 0 0" by default means all the nodes in the grid
@@ -56,17 +60,18 @@ allboundaries.zone
 flow
 -1 0 0 0 -50 -1e-1 
 
-#cont
-#silo 25 500
-#geo
-#mat
-#xyc
-#perm
-#pressure 
-#liquid
-#temp
-#flxz
-#zfl
-#end cont
+cont
+vtk  5000  10 
+geom
+liq
+pres
+saturation
+perm
+formatted
+end
+# Write liquid mass flow rates (kg/s) to run.fin for dfnTrans
+rest
+ascii
+lflux
+end
 stop 
-
