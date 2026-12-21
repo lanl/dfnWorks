@@ -34,10 +34,8 @@ Two kinds of small values are not counted as invalid:
 
 Values more negative than these tolerances, and ``NaN`` or infinite values, are invalid. The following policy is applied to them:
 
-* :ref:`rFram` off and any invalid value: the run stops with an error. A conforming mesh should not produce invalid coefficients.
-* rFram unknown (no parameter file was parsed, e.g., a flow-only restart) and any invalid value: the run stops and asks for ``DFN.r_fram`` to be set.
-* More than 1% of the cells or more than 1% of the connections invalid: the run stops, regardless of rFram.
-* Otherwise: negative values are replaced by their absolute value, non-finite values by the smallest positive value, and every corrected cell and connection is written to the log.
+* More than 1% of the cells or more than 1% of the connections invalid: the run stops, regardless of :ref:`rFram`. Remesh (smaller ``h`` or a less dense network) rather than correcting.
+* Otherwise: a warning is issued, negative values are replaced by their absolute value, non-finite values by the smallest positive value, and every corrected cell and connection is written to the log. This applies with rFram on, with rFram off (FRAM on), and when the rFram setting is unknown (e.g., a flow-only restart). With rFram off an extra warning notes that the mesh was expected to conform; a handful of entries just beyond the degenerate-edge tolerance is normal there, but many indicate a meshing problem near the listed fractures.
 
 For ``dim=3`` (default) the corrected volumes and areas are multiplied by the fracture aperture and written to ``full_mesh_vol_area.uge``. For ``dim=2`` the aperture conversion is skipped.
 
