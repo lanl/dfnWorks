@@ -22,15 +22,23 @@ def parse_stor_file(filepath):
 
     The expected structure of the file is:
         - 3 header lines (text)
-        - Line 3 contains: [nedges, nnodes, ptr_size, num_area_coef, ...]
+        - Line 3 contains: [ncoefs, nnodes, ptr_size, num_area_coef, ncon_max]
+          where ncoefs is the number of coefficients written and
+          ptr_size = nnodes + 1 + nconn, nconn being the number of
+          connections (diagonals included)
         - 7 numerical blocks follow:
             1. Voronoi volumes (nnodes)
-            2. Row counts (nnodes + 1)
-            3. Connectivity list (nedges)
-            4. Pointers into coefficient list (nedges * num_area_coef)
-            5. Diagonal pointer padding (nnodes + 1)
-            6. Diagonal matrix indices (nnodes)
-            7. Area coefficients (nedges * num_area_coef)
+            2. Row pointers (nnodes + 1)
+            3. Connectivity list (nconn)
+            4. Pointers into the coefficient list (nconn)
+            5. Zero padding (nnodes + 1)
+            6. Diagonal pointers (nnodes)
+            7. Area coefficients (ncoefs * num_area_coef)
+
+    The coefficient list may be compressed: LaGriT V3.4 (cv_dual, its
+    default) writes each distinct value once, so ncoefs < nconn and the
+    pointer block maps every connection to its value. Use
+    :func:`uncompress_stor_blocks` to get one coefficient per connection.
 
     Parameters
     ----------
@@ -68,19 +76,21 @@ def parse_stor_file(filepath):
 
     # Extract dimension info from line 3
     header_vals = list(map(int, lines[2].split()))
-    nedges = header_vals[0]
+    ncoefs = header_vals[0]
     nnodes = header_vals[1]
-    num_area_coef = header_vals[3]  # assumed position
+    ptr_size = header_vals[2]
+    num_area_coef = header_vals[3]
+    nconn = ptr_size - (nnodes + 1)
 
     # Calculate block lengths
     block_sizes = [
         nnodes,
         nnodes + 1,
-        nedges,
-        nedges * num_area_coef,
+        nconn,
+        nconn,
         nnodes + 1,
         nnodes,
-        nedges * num_area_coef
+        ncoefs * num_area_coef
     ]
 
     # Read all remaining float values
@@ -101,6 +111,40 @@ def parse_stor_file(filepath):
         start += size
 
     return blocks  # list of 7 arrays
+
+
+def uncompress_stor_blocks(blocks):
+    """
+    Expand the coefficient list of parsed STOR blocks to one scalar
+    coefficient per connection.
+
+    Each connection k gets ``coef[ptr[k] - 1]``, and the pointer block
+    becomes ``1 .. nconn``. An uncompressed file is returned unchanged
+    in value. Only scalar coefficients (NUM_AREA_COEF = 1) are supported.
+
+    Parameters
+    ----------
+    blocks : List[np.ndarray]
+        The 7 blocks from :func:`parse_stor_file`.
+
+    Returns
+    -------
+    List[np.ndarray]
+        The 7 blocks with the pointer block and the area coefficients
+        expanded to length nconn.
+    """
+    conn_list = blocks[2]
+    pointers = blocks[3].astype(int)
+    coefs = blocks[6]
+    if len(pointers) != len(conn_list):
+        raise ValueError("STOR pointer block and connectivity list differ in length")
+    if len(pointers) and (pointers.min() < 1 or pointers.max() > len(coefs)):
+        raise ValueError(f"STOR coefficient pointers outside 1..{len(coefs)}; "
+                         "only scalar coefficients (NUM_AREA_COEF = 1) are supported")
+    out = list(blocks)
+    out[3] = np.arange(1, len(pointers) + 1)
+    out[6] = coefs[pointers - 1].copy()
+    return out
 
 
 def write_stor_file(filepath_out, header_lines, blocks):
@@ -209,7 +253,9 @@ def correct_stor_file(self):
     if not os.path.isfile(self.stor_file):
         self.print_log("Error. Cannot find STOR file.\nExiting\n", 'error')
 
-    blocks = parse_stor_file(self.stor_file)
+    # One coefficient per connection, so each connection can be scaled by
+    # its own aperture (a compressed list shares a value between connections).
+    blocks = uncompress_stor_blocks(parse_stor_file(self.stor_file))
 
     volumes = blocks[0]
     for i in range(self.num_nodes):
@@ -227,9 +273,13 @@ def correct_stor_file(self):
         areas[i] *= self.aperture[self.material_ids[index-1] - 1] 
     blocks[6] = areas 
 
-    # Also grab the first 3 header lines
+    # Keep the first 2 header lines; line 3 gets the number of coefficients
+    # now written (one per connection).
     with open(self.stor_file, 'r') as f:
         header_lines = [next(f) for _ in range(3)]
+    header_vals = header_lines[2].split()
+    header_vals[0] = str(len(areas))
+    header_lines[2] = "".join(f"{int(v):10d}" for v in header_vals) + "\n"
     stor_out_file = self.stor_file.replace('.stor', '_vol_area.stor')
     write_stor_file(stor_out_file, header_lines, blocks)
 
