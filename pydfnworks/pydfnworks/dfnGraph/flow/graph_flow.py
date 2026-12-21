@@ -248,9 +248,11 @@ def solve_flow_on_graph(G, pressure_in, pressure_out, fluid_viscosity, phi):
                 H.edges[upstream, downstream]['perm'] / fluid_viscosity) * (
                     delta_p / H.edges[upstream, downstream]['length'])
 
+            # Use the same conductance ('weight') as the pressure solve so that
+            # mass is conserved for every conductance model. This equals
+            # flux * area only for the karra model (weight = perm*area/length).
             H.edges[upstream, downstream]['vol_flow_rate'] = H.edges[
-                upstream, downstream]['flux'] * H.edges[upstream,
-                                                        downstream]['area']
+                upstream, downstream]['weight'] * delta_p / fluid_viscosity
 
             # H.edges[downstream, upstream]['vol_flow_rate'] =  -1*H.edges[upstream, downstream]['vol_flow_rate']
 
