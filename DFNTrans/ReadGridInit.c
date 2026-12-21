@@ -67,7 +67,7 @@ The memory is allocated for data structures: NODE, CELL, FRACTURE */
     
     if (node1 != nnodes) {
         printf("The number of nodes in inp file is not equal to number of nodes in stor file. \n");
-        return 1;
+        return;
     }
     
     fclose(fps);
@@ -354,15 +354,49 @@ void  ReadDataFiles ()
     }
     
     // printf("  \n Number of neighbors of each node and their indices are read \n ");
-    
+    /* Line 3 of the stor file holds NUM_WRITTEN_COEFS (nedges here), NEQ,
+     NCOEF+NEQ+1 (snode_edge), NUM_AREA_COEF and NCON_MAX. The number of
+     connections (diagonals included) is snode_edge - (nnodes + 1). The
+     coefficient list may be compressed (each distinct value written once,
+     as LaGriT's cv_dual does by default since V3.4), so every connection
+     finds its coefficient through the pointer block. */
+    unsigned long nconn = snode_edge - (nnodes + 1);
+    unsigned long sum_neighb = 0;
+
+    for (i = 0; i < nnodes; i++) {
+        sum_neighb += node[i].numneighb;
+    }
+
+    if (sum_neighb != nconn) {
+        printf("Error: the stor file's row counts give %lu connections, but its header gives %lu. \n", sum_neighb, nconn);
+        exit(1);
+    }
+
+    if (area_coef != 1) {
+        printf("Error: the stor file has %d area coefficients per connection; DFNTrans reads only scalar coefficients (1). \n", area_coef);
+        exit(1);
+    }
+
     /***Read pointers to area cofficients, zeros and diagonal elements in stor file **/
-    
-    for (i = 0; i < nedges; i++) {
-        if (fscanf(fps, "%d", &cn) != 1) {
-            printf("Error");
+    unsigned int *coef_ptr = (unsigned int*) malloc(nconn * sizeof(unsigned int));
+
+    if (coef_ptr == NULL) {
+        printf("Allocation memory problem - stor coefficient pointers\n");
+        exit(1);
+    }
+
+    for (i = 0; i < nconn; i++) {
+        if (fscanf(fps, "%u", &coef_ptr[i]) != 1) {
+            printf("Error reading the coefficient pointers of the stor file\n");
+            exit(1);
+        }
+
+        if (coef_ptr[i] < 1 || coef_ptr[i] > nedges) {
+            printf("Error: stor coefficient pointer %u of connection %lu is outside 1..%u \n", coef_ptr[i], i + 1, nedges);
+            exit(1);
         }
     }
-    
+
     /*read zeros*/
     for (i = 0; i < nnodes + 1; i++) {
         if (fscanf(fps, "%d", &cn) != 1) {
@@ -388,19 +422,33 @@ void  ReadDataFiles ()
     }
     
     /**** reading area coefficients *************************/
-    
-    for (i = 0; i < nnodes; i++) {
-        node[i].aperture = 0.0;
-        
-        for (j = 0; j < max_neighb; j++) {
-            if (j < node[i].numneighb) {
-                if (fscanf(fps, "%lf", &node[i].area[j]) != 1) {
-                    printf("Error");
-                }
-            }
+    double *coef = (double*) malloc(nedges * sizeof(double));
+
+    if (coef == NULL) {
+        printf("Allocation memory problem - stor coefficients\n");
+        exit(1);
+    }
+
+    for (i = 0; i < nedges; i++) {
+        if (fscanf(fps, "%lf", &coef[i]) != 1) {
+            printf("Error reading the area coefficients of the stor file\n");
+            exit(1);
         }
     }
-    
+
+    unsigned long kc = 0;
+
+    for (i = 0; i < nnodes; i++) {
+        node[i].aperture = 0.0;
+
+        for (j = 0; j < node[i].numneighb; j++) {
+            node[i].area[j] = coef[coef_ptr[kc] - 1];
+            kc++;
+        }
+    }
+
+    free(coef);
+    free(coef_ptr);
     fclose(fps);
     /****** reading aperture file **************************/
     /** if no aperture file specified, the aperture of all fractures
@@ -426,14 +474,14 @@ void  ReadDataFiles ()
     res = strncmp(inputfile.filename, "yes", 3);
     
     if (res == 0) {
-        ReadFEHMfile(nedges);
+        ReadFEHMfile((int) nconn);
         fehm = 1;
     } else {
         inputfile = Control_File("PFLOTRAN:", 9);
         res = strncmp(inputfile.filename, "yes", 3);
         
         if (res == 0) {
-            ReadPFLOTRANfile(nedges);
+            ReadPFLOTRANfile((int) nconn);
             pflotran = 1;
         } else {
             printf("\n FLOW SOLUTION SOURCE IS NOT DEFINED. Program is terminated. \n");
@@ -676,6 +724,7 @@ FILE *OpenFile(char filen[120], char fileopt[2])
 }
 ////////////////////////////////////////////////////////////////////
 void ReadPFLOTRANfile(int nedges)
+/* nedges: the number of connections of the stor file, diagonals included (not its NUM_WRITTEN_COEFS) */
 /*! The function opens and reads PFLOTRAN files, read in flow fluxes, areas, pressure. */
 {
     struct inpfile inputfile;

@@ -22,7 +22,6 @@ def setup_output_dir(output_dir, jobname):
     ------------
         The name is combined with DFN.jobname to be an absolute path DFN.jobname + / + output_dir
     """
-    local_print_log(f"--> Creating output directory {output_dir}")
     output_dir = jobname + os.sep + output_dir
 
     if not os.path.exists(output_dir):
@@ -78,15 +77,11 @@ def setup_domain(domain, domain_center, cell_size):
     
     
     """
-    local_print_log("--> Computing discrete domain parameters")
     origin = [-1 * domain['x'] / 2, -1 * domain['y'] / 2, -1 * domain['z'] / 2]
-    local_print_log(f" Sampling Domain Origin : {origin}")
-    local_print_log(f" Domain Center : {domain_center}")
     h5origin = [
         origin[0] + domain_center[0], origin[1] + domain_center[1],
         origin[2] + domain_center[2]
     ]
-    local_print_log(f"h5origin {h5origin}")
 
     # Origin of area to map in DFN domain coordinates (0,0,0 is center of DFN)
     [nx, ny, nz] = [
@@ -100,9 +95,13 @@ def setup_domain(domain, domain_center, cell_size):
     if domain['x'] % cell_size + domain['y'] % cell_size + domain[
             'z'] % cell_size > 0:
         error_msg = f"Error: The cell size you've specified, {cell_size} m, does not evenly divide the domain. Domain size: {domain['x']} x {domain['y']} x {domain['z']} m^3."
-        sys.stderr.write(error_msg)
+        local_print_log(error_msg, 'error')
         sys.exit(1)
-    local_print_log(f"--> Hexahedron edge length {cell_size} m")
-    local_print_log(f"--> Domain is {nx} x {ny} x {ny} cells. ")
-    local_print_log(f"--> Total number of cells {num_cells}\n")
+    local_print_log("Domain")
+    local_print_log(
+        f"--> {'Domain size':<26}: {domain['x']} x {domain['y']} x {domain['z']} m")
+    local_print_log(f"--> {'Domain center':<26}: {list(domain_center)}")
+    local_print_log(
+        f"--> {'Grid':<26}: {nx} x {ny} x {nz} cells ({num_cells} total)")
+    local_print_log(f"--> {'Grid origin (h5 files)':<26}: {h5origin}\n")
     return origin, h5origin, nx, ny, nz, num_cells

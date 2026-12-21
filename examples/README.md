@@ -1,3 +1,12 @@
+# Regression testing
+
+Every example here doubles as a regression case; the suite lives in
+`tests/regression/` (see its README for tiers, baselines and the HTML report):
+
+```bash
+cd tests/regression && python3 run_regression.py
+```
+
 
 # Example Descriptions
  
@@ -26,6 +35,11 @@
 
 
     Uses DFN.add_fracture_family to create rectangle fractures and runs PFLOTRAN for Transport simulation with files dfn_explicit.in and  dfn_restart.in
+
+
+- ### bigrafv_TPL
+
+    Creates ellipse fractures with tpl distribution (seed 10, 100x50x50 domain). Builds the bipartite graph with DFN.create_graph("bipartite", ...) and maps it to a finite-volume representation with DFN.bigrafv, without generating a mesh. Runs a steady-state PFLOTRAN pressure solve (pflotran_graph_pressure.in), restarts it with a conservative tracer (pflotran_graph_tracer.in), and computes the effective permeability. Optional blocks run the fully resolved DFN and apply the global hydraulic bias correction.
 
 
 - ### calibrate_p32_from_p10

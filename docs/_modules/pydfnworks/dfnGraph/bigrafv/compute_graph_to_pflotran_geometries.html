@@ -1,0 +1,284 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>pydfnworks.dfnGraph.bigrafv.compute_graph_to_pflotran_geometries &mdash; dfnWorks 2.13.1 (Released 9-12-2026) documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=03e43079" />
+      <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=e59714d7" />
+
+  
+      <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../../../_static/documentation_options.js?v=5e06ed3c"></script>
+      <script src="../../../../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../../index_docs.html" class="icon icon-home">
+            dfnWorks
+              <img src="../../../../_static/dfnworks_logo.png" class="logo" alt="Logo"/>
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../../intro.html">Welcome To dfnWorks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../applications.html">Example Applications</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../setup.html">Setup and Running dfnWorks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../examples.html">Examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../pydfnworks.html">pydfnworks: the dfnWorks python package</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../pydfnGen.html">pydfnworks: dfnGen</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../pydfnFlow.html">pydfnworks: dfnFlow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../pydfnTrans.html">pydfnworks: dfnTrans</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../pydfnGraph.html">pydfnworks: dfnGraph</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../pydfnWorks-well.html">pydfnworks: Well Package</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../dfngen.html">dfnGen - C++ Generation Code</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../dfnflow.html">dfnFlow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../dfntrans.html">dfnTrans</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../output.html">File Descriptions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../publications.html">dfnWorks Publications</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../gallery.html">dfnWorks Gallery</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../tutorial_intro.html">dfnWorks Introduction and Beginner Tutorial</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../tutorial_TPL.html">dfnWorks Tutorial for Truncated Power-Law (TPL)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../tpl_paraview_examples.html">TPL Tutorial: Paraview Display Examples</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../../index_docs.html">dfnWorks</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../../index_docs.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">pydfnworks.dfnGraph.bigrafv.compute_graph_to_pflotran_geometries</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for pydfnworks.dfnGraph.bigrafv.compute_graph_to_pflotran_geometries</h1><div class="highlight"><pre>
+<span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">pydfnworks.general.logging</span><span class="w"> </span><span class="kn">import</span> <span class="n">local_print_log</span>
+
+
+<div class="viewcode-block" id="compute_graph_to_pflotran_geometries">
+<a class="viewcode-back" href="../../../../pydfnGraph.html#pydfnworks.dfnGraph.bigrafv.compute_graph_to_pflotran_geometries.compute_graph_to_pflotran_geometries">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">compute_graph_to_pflotran_geometries</span><span class="p">(</span><span class="n">cells_df</span><span class="p">,</span>
+                                         <span class="n">conns_df</span><span class="p">,</span>
+                                         <span class="n">face_eps</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span>
+                                         <span class="n">geometry_tol</span><span class="o">=</span><span class="mf">1e-6</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Compute the PFLOTRAN face point and face area for each connection.</span>
+
+<span class="sd">    For each connection ``i``-``j``, the graph node ``gn`` at</span>
+<span class="sd">    ``(xc, yc, zc)`` is projected onto the segment ``[Xi, Xj]`` between the</span>
+<span class="sd">    two cell centers. The face point ``p`` is placed as follows:</span>
+
+<span class="sd">    1. **Normal case**: ``p`` is the orthogonal projection of ``gn`` onto</span>
+<span class="sd">       ``[Xi, Xj]``.</span>
+<span class="sd">    2. **Colinear endpoint case**: if ``gn`` sits on ``Xi`` or ``Xj``</span>
+<span class="sd">       (within tolerance) and is colinear with the segment, ``p`` is the</span>
+<span class="sd">       midpoint of ``[Xi, Xj]``.</span>
+<span class="sd">    3. **Near-endpoint case**: if the projection parameter ``t`` is within</span>
+<span class="sd">       ``face_eps`` of either end (``t &lt;= face_eps`` or ``t &gt;= 1 - face_eps``),</span>
+<span class="sd">       ``p`` is moved inward to ``t = face_eps`` or ``t = 1 - face_eps``. A face</span>
+<span class="sd">       point on a cell center makes PFLOTRAN fail with</span>
+<span class="sd">       ``&quot;Face ... cannot be projected ...&quot;``.</span>
+
+<span class="sd">    The face area is scaled by the ratio of the straight-line distance</span>
+<span class="sd">    between the cell centers to the path length through the graph node,</span>
+<span class="sd">    ``ahat = area * |Xi - Xj| / (|Xi - gn| + |gn - Xj|)``.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    cells_df : pandas.DataFrame</span>
+<span class="sd">        Cell table with columns ``id``, ``x``, ``y`` and ``z``.</span>
+<span class="sd">    conns_df : pandas.DataFrame</span>
+<span class="sd">        Connection table with columns ``i``, ``j``, ``xc``, ``yc``, ``zc``</span>
+<span class="sd">        and ``area``.</span>
+<span class="sd">    face_eps : float, optional</span>
+<span class="sd">        How close, as a fraction of the segment, the face point may get to</span>
+<span class="sd">        either cell center. Default is ``0.05``.</span>
+<span class="sd">    geometry_tol : float, optional</span>
+<span class="sd">        Relative tolerance for the colinear endpoint case. ``gn`` counts as</span>
+<span class="sd">        on an endpoint if its distance to it is less than</span>
+<span class="sd">        ``geometry_tol * max(L, 1.0)``, where ``L = |Xi - Xj|``. Also the</span>
+<span class="sd">        smallest allowed distance between two connected cell centers, in</span>
+<span class="sd">        meters. Default is ``1e-6``.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    pandas.DataFrame</span>
+<span class="sd">        One row per connection with columns ``i``, ``j``, ``xp``, ``yp``,</span>
+<span class="sd">        ``zp`` and ``ahat``.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    Logs an error and exits if the two cell centers of a connection are</span>
+<span class="sd">    closer than ``geometry_tol`` (in meters), naming the two cells. Coincident</span>
+<span class="sd">    centers would put the face point on a cell center and give a zero</span>
+<span class="sd">    connection length and ``ahat = 0``. Because ``lij &gt;= l3``, this check</span>
+<span class="sd">    also rules out ``lij = 0`` in the ``ahat`` formula.</span>
+
+<span class="sd">    Quantities computed for each connection:</span>
+
+<span class="sd">    .. list-table::</span>
+<span class="sd">       :header-rows: 1</span>
+<span class="sd">       :widths: 15 85</span>
+
+<span class="sd">       * - Symbol</span>
+<span class="sd">         - Description</span>
+<span class="sd">       * - ``Xi``, ``Xj``</span>
+<span class="sd">         - Centers of cells ``i`` and ``j``, from ``cells_df``.</span>
+<span class="sd">       * - ``gn``</span>
+<span class="sd">         - Graph node ``(xc, yc, zc)``, from ``conns_df``.</span>
+<span class="sd">       * - ``l1``</span>
+<span class="sd">         - ``|Xi - gn|``</span>
+<span class="sd">       * - ``l2``</span>
+<span class="sd">         - ``|gn - Xj|``</span>
+<span class="sd">       * - ``l3``</span>
+<span class="sd">         - ``|Xi - Xj|``, the PFLOTRAN connection length.</span>
+<span class="sd">       * - ``lij``</span>
+<span class="sd">         - ``l1 + l2``</span>
+<span class="sd">       * - ``ahat``</span>
+<span class="sd">         - Scaled face area, ``area * l3 / lij``.</span>
+<span class="sd">       * - ``xp, yp, zp``</span>
+<span class="sd">         - The PFLOTRAN face point ``p``.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">cent</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="nb">int</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">id</span><span class="p">):</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">r</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="n">r</span><span class="o">.</span><span class="n">y</span><span class="p">,</span> <span class="n">r</span><span class="o">.</span><span class="n">z</span><span class="p">],</span> <span class="nb">float</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">cells_df</span><span class="o">.</span><span class="n">iterrows</span><span class="p">()</span>
+    <span class="p">}</span>
+    <span class="k">if</span> <span class="s2">&quot;row_type&quot;</span> <span class="ow">in</span> <span class="n">cells_df</span><span class="o">.</span><span class="n">columns</span><span class="p">:</span>
+        <span class="n">boundary_ids</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">cells_df</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">cells_df</span><span class="p">[</span><span class="s2">&quot;row_type&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;boundary&quot;</span><span class="p">,</span> <span class="s2">&quot;id&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">))</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">boundary_ids</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+
+    <span class="n">xp</span><span class="p">,</span> <span class="n">yp</span><span class="p">,</span> <span class="n">zp</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">[]</span>
+    <span class="n">ahats</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">conns_df</span><span class="o">.</span><span class="n">iterrows</span><span class="p">():</span>
+        <span class="n">Xi</span> <span class="o">=</span> <span class="n">cent</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">i</span><span class="p">)]</span>
+        <span class="n">Xj</span> <span class="o">=</span> <span class="n">cent</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">j</span><span class="p">)]</span>
+        <span class="n">gn</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">r</span><span class="o">.</span><span class="n">xc</span><span class="p">,</span> <span class="n">r</span><span class="o">.</span><span class="n">yc</span><span class="p">,</span> <span class="n">r</span><span class="o">.</span><span class="n">zc</span><span class="p">],</span> <span class="nb">float</span><span class="p">)</span>
+
+        <span class="n">v</span> <span class="o">=</span> <span class="n">Xj</span> <span class="o">-</span> <span class="n">Xi</span>
+        <span class="n">L</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>
+        <span class="n">denom</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">v</span> <span class="o">@</span> <span class="n">v</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">L</span> <span class="o">&lt;</span> <span class="n">geometry_tol</span><span class="p">:</span>
+            <span class="n">i</span><span class="p">,</span> <span class="n">j</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">i</span><span class="p">),</span> <span class="nb">int</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">j</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">j</span> <span class="ow">in</span> <span class="n">boundary_ids</span><span class="p">:</span>
+                <span class="n">cells</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;fracture </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2"> and its boundary cell </span><span class="si">{</span><span class="n">j</span><span class="si">}</span><span class="s2">&quot;</span>
+            <span class="k">elif</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">boundary_ids</span><span class="p">:</span>
+                <span class="n">cells</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;fracture </span><span class="si">{</span><span class="n">j</span><span class="si">}</span><span class="s2"> and its boundary cell </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">cells</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;fractures </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2"> and </span><span class="si">{</span><span class="n">j</span><span class="si">}</span><span class="s2">&quot;</span>
+            <span class="n">local_print_log</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">&quot;Error. The cell centers of </span><span class="si">{</span><span class="n">cells</span><span class="si">}</span><span class="s2"> are </span><span class="si">{</span><span class="n">L</span><span class="si">:</span><span class="s2">.3g</span><span class="si">}</span><span class="s2"> m apart, at &quot;</span>
+                <span class="sa">f</span><span class="s2">&quot;(</span><span class="si">{</span><span class="n">Xi</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">.6g</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">Xi</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">.6g</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">Xi</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="si">:</span><span class="s2">.6g</span><span class="si">}</span><span class="s2">). Connected cells need distinct &quot;</span>
+                <span class="sa">f</span><span class="s2">&quot;centers (at least </span><span class="si">{</span><span class="n">geometry_tol</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2"> m apart), otherwise the connection has &quot;</span>
+                <span class="s2">&quot;zero length and zero face area.&quot;</span><span class="p">,</span> <span class="s1">&#39;error&#39;</span><span class="p">)</span>
+
+        <span class="c1"># path lengths through the original graph node</span>
+        <span class="n">l1</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">gn</span> <span class="o">-</span> <span class="n">Xi</span><span class="p">)</span>
+        <span class="n">l2</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">Xj</span> <span class="o">-</span> <span class="n">gn</span><span class="p">)</span>
+        <span class="n">l3</span> <span class="o">=</span> <span class="n">L</span>
+        <span class="n">lij</span> <span class="o">=</span> <span class="n">l1</span> <span class="o">+</span> <span class="n">l2</span>
+
+        <span class="n">t</span> <span class="o">=</span> <span class="p">((</span><span class="n">gn</span> <span class="o">-</span> <span class="n">Xi</span><span class="p">)</span> <span class="o">@</span> <span class="n">v</span><span class="p">)</span> <span class="o">/</span> <span class="n">denom</span>
+        <span class="c1"># orthogonal distance from gn to the line through Xi and Xj</span>
+        <span class="n">offset_orth</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">gn</span> <span class="o">-</span> <span class="p">(</span><span class="n">Xi</span> <span class="o">+</span> <span class="n">t</span> <span class="o">*</span> <span class="n">v</span><span class="p">))</span>
+
+        <span class="c1"># Case 2: gn is on an endpoint and colinear with the segment</span>
+        <span class="n">is_endpoint</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">l1</span><span class="p">,</span> <span class="n">l2</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">geometry_tol</span> <span class="o">*</span> <span class="nb">max</span><span class="p">(</span><span class="n">L</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)</span>
+        <span class="n">is_colinear</span> <span class="o">=</span> <span class="n">offset_orth</span> <span class="o">&lt;</span> <span class="n">geometry_tol</span> <span class="o">*</span> <span class="nb">max</span><span class="p">(</span><span class="n">L</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">is_endpoint</span> <span class="ow">and</span> <span class="n">is_colinear</span><span class="p">:</span>
+            <span class="n">p_proj</span> <span class="o">=</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="p">(</span><span class="n">Xi</span> <span class="o">+</span> <span class="n">Xj</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">t</span> <span class="o">&lt;=</span> <span class="n">face_eps</span><span class="p">:</span>
+            <span class="c1"># Case 3: keep the face away from the endpoints</span>
+            <span class="n">p_proj</span> <span class="o">=</span> <span class="n">Xi</span> <span class="o">+</span> <span class="n">face_eps</span> <span class="o">*</span> <span class="n">v</span>
+        <span class="k">elif</span> <span class="n">t</span> <span class="o">&gt;=</span> <span class="mf">1.0</span> <span class="o">-</span> <span class="n">face_eps</span><span class="p">:</span>
+            <span class="n">p_proj</span> <span class="o">=</span> <span class="n">Xi</span> <span class="o">+</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">face_eps</span><span class="p">)</span> <span class="o">*</span> <span class="n">v</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="c1"># Case 1</span>
+            <span class="n">p_proj</span> <span class="o">=</span> <span class="n">Xi</span> <span class="o">+</span> <span class="n">t</span> <span class="o">*</span> <span class="n">v</span>
+
+        <span class="n">ahat</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">area</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">l3</span> <span class="o">/</span> <span class="n">lij</span><span class="p">)</span>
+
+        <span class="n">xp</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">p_proj</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+        <span class="n">yp</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">p_proj</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+        <span class="n">zp</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">p_proj</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
+        <span class="n">ahats</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">ahat</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span>
+        <span class="s2">&quot;i&quot;</span><span class="p">:</span> <span class="n">conns_df</span><span class="p">[</span><span class="s2">&quot;i&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">,</span>
+        <span class="s2">&quot;j&quot;</span><span class="p">:</span> <span class="n">conns_df</span><span class="p">[</span><span class="s2">&quot;j&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">,</span>
+        <span class="s2">&quot;xp&quot;</span><span class="p">:</span> <span class="n">xp</span><span class="p">,</span>
+        <span class="s2">&quot;yp&quot;</span><span class="p">:</span> <span class="n">yp</span><span class="p">,</span>
+        <span class="s2">&quot;zp&quot;</span><span class="p">:</span> <span class="n">zp</span><span class="p">,</span>
+        <span class="s2">&quot;ahat&quot;</span><span class="p">:</span> <span class="n">ahats</span>
+    <span class="p">})</span></div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2015-2026, LANL, LA-UR-17-22216.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

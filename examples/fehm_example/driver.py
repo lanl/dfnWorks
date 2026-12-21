@@ -63,7 +63,7 @@ DFN.make_working_directory(delete=True)
 DFN.check_input()
 DFN.create_network()
 DFN.set_flow_solver("FEHM")
-DFN.mesh_network(max_resolution_factor=20)
+DFN.mesh_network(max_resolution_factor=5)
 
 DFN.correct_stor_file()
 DFN.fehm()
