@@ -5,14 +5,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>pydfnworks.dfnFlow.fehm &mdash; dfnWorks 2.13.1 (Released 9-12-2026) documentation</title>
+  <title>pydfnworks.dfnFlow.fehm &mdash; dfnWorks 2.14.0 (Released 21-12-2026) documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
 
   
       <script src="../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../_static/documentation_options.js?v=5e06ed3c"></script>
+      <script src="../../../_static/documentation_options.js?v=a703cde4"></script>
       <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/js/theme.js"></script>
@@ -111,15 +111,23 @@
 
 <span class="sd">    The expected structure of the file is:</span>
 <span class="sd">        - 3 header lines (text)</span>
-<span class="sd">        - Line 3 contains: [nedges, nnodes, ptr_size, num_area_coef, ...]</span>
+<span class="sd">        - Line 3 contains: [ncoefs, nnodes, ptr_size, num_area_coef, ncon_max]</span>
+<span class="sd">          where ncoefs is the number of coefficients written and</span>
+<span class="sd">          ptr_size = nnodes + 1 + nconn, nconn being the number of</span>
+<span class="sd">          connections (diagonals included)</span>
 <span class="sd">        - 7 numerical blocks follow:</span>
 <span class="sd">            1. Voronoi volumes (nnodes)</span>
-<span class="sd">            2. Row counts (nnodes + 1)</span>
-<span class="sd">            3. Connectivity list (nedges)</span>
-<span class="sd">            4. Pointers into coefficient list (nedges * num_area_coef)</span>
-<span class="sd">            5. Diagonal pointer padding (nnodes + 1)</span>
-<span class="sd">            6. Diagonal matrix indices (nnodes)</span>
-<span class="sd">            7. Area coefficients (nedges * num_area_coef)</span>
+<span class="sd">            2. Row pointers (nnodes + 1)</span>
+<span class="sd">            3. Connectivity list (nconn)</span>
+<span class="sd">            4. Pointers into the coefficient list (nconn)</span>
+<span class="sd">            5. Zero padding (nnodes + 1)</span>
+<span class="sd">            6. Diagonal pointers (nnodes)</span>
+<span class="sd">            7. Area coefficients (ncoefs * num_area_coef)</span>
+
+<span class="sd">    The coefficient list may be compressed: LaGriT V3.4 (cv_dual, its</span>
+<span class="sd">    default) writes each distinct value once, so ncoefs &lt; nconn and the</span>
+<span class="sd">    pointer block maps every connection to its value. Use</span>
+<span class="sd">    :func:`uncompress_stor_blocks` to get one coefficient per connection.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -157,19 +165,21 @@
 
     <span class="c1"># Extract dimension info from line 3</span>
     <span class="n">header_vals</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">lines</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">()))</span>
-    <span class="n">nedges</span> <span class="o">=</span> <span class="n">header_vals</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">ncoefs</span> <span class="o">=</span> <span class="n">header_vals</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
     <span class="n">nnodes</span> <span class="o">=</span> <span class="n">header_vals</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
-    <span class="n">num_area_coef</span> <span class="o">=</span> <span class="n">header_vals</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span>  <span class="c1"># assumed position</span>
+    <span class="n">ptr_size</span> <span class="o">=</span> <span class="n">header_vals</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span>
+    <span class="n">num_area_coef</span> <span class="o">=</span> <span class="n">header_vals</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span>
+    <span class="n">nconn</span> <span class="o">=</span> <span class="n">ptr_size</span> <span class="o">-</span> <span class="p">(</span><span class="n">nnodes</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
 
     <span class="c1"># Calculate block lengths</span>
     <span class="n">block_sizes</span> <span class="o">=</span> <span class="p">[</span>
         <span class="n">nnodes</span><span class="p">,</span>
         <span class="n">nnodes</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span>
-        <span class="n">nedges</span><span class="p">,</span>
-        <span class="n">nedges</span> <span class="o">*</span> <span class="n">num_area_coef</span><span class="p">,</span>
+        <span class="n">nconn</span><span class="p">,</span>
+        <span class="n">nconn</span><span class="p">,</span>
         <span class="n">nnodes</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span>
         <span class="n">nnodes</span><span class="p">,</span>
-        <span class="n">nedges</span> <span class="o">*</span> <span class="n">num_area_coef</span>
+        <span class="n">ncoefs</span> <span class="o">*</span> <span class="n">num_area_coef</span>
     <span class="p">]</span>
 
     <span class="c1"># Read all remaining float values</span>
@@ -190,6 +200,40 @@
         <span class="n">start</span> <span class="o">+=</span> <span class="n">size</span>
 
     <span class="k">return</span> <span class="n">blocks</span>  <span class="c1"># list of 7 arrays</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">uncompress_stor_blocks</span><span class="p">(</span><span class="n">blocks</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Expand the coefficient list of parsed STOR blocks to one scalar</span>
+<span class="sd">    coefficient per connection.</span>
+
+<span class="sd">    Each connection k gets ``coef[ptr[k] - 1]``, and the pointer block</span>
+<span class="sd">    becomes ``1 .. nconn``. An uncompressed file is returned unchanged</span>
+<span class="sd">    in value. Only scalar coefficients (NUM_AREA_COEF = 1) are supported.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    blocks : List[np.ndarray]</span>
+<span class="sd">        The 7 blocks from :func:`parse_stor_file`.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    List[np.ndarray]</span>
+<span class="sd">        The 7 blocks with the pointer block and the area coefficients</span>
+<span class="sd">        expanded to length nconn.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">conn_list</span> <span class="o">=</span> <span class="n">blocks</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span>
+    <span class="n">pointers</span> <span class="o">=</span> <span class="n">blocks</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
+    <span class="n">coefs</span> <span class="o">=</span> <span class="n">blocks</span><span class="p">[</span><span class="mi">6</span><span class="p">]</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">pointers</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">conn_list</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;STOR pointer block and connectivity list differ in length&quot;</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">pointers</span><span class="p">)</span> <span class="ow">and</span> <span class="p">(</span><span class="n">pointers</span><span class="o">.</span><span class="n">min</span><span class="p">()</span> <span class="o">&lt;</span> <span class="mi">1</span> <span class="ow">or</span> <span class="n">pointers</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="o">&gt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">coefs</span><span class="p">)):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;STOR coefficient pointers outside 1..</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">coefs</span><span class="p">)</span><span class="si">}</span><span class="s2">; &quot;</span>
+                         <span class="s2">&quot;only scalar coefficients (NUM_AREA_COEF = 1) are supported&quot;</span><span class="p">)</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">blocks</span><span class="p">)</span>
+    <span class="n">out</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">pointers</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">out</span><span class="p">[</span><span class="mi">6</span><span class="p">]</span> <span class="o">=</span> <span class="n">coefs</span><span class="p">[</span><span class="n">pointers</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">out</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">write_stor_file</span><span class="p">(</span><span class="n">filepath_out</span><span class="p">,</span> <span class="n">header_lines</span><span class="p">,</span> <span class="n">blocks</span><span class="p">):</span>
@@ -300,7 +344,9 @@
     <span class="k">if</span> <span class="ow">not</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isfile</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">stor_file</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">print_log</span><span class="p">(</span><span class="s2">&quot;Error. Cannot find STOR file.</span><span class="se">\n</span><span class="s2">Exiting</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="s1">&#39;error&#39;</span><span class="p">)</span>
 
-    <span class="n">blocks</span> <span class="o">=</span> <span class="n">parse_stor_file</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">stor_file</span><span class="p">)</span>
+    <span class="c1"># One coefficient per connection, so each connection can be scaled by</span>
+    <span class="c1"># its own aperture (a compressed list shares a value between connections).</span>
+    <span class="n">blocks</span> <span class="o">=</span> <span class="n">uncompress_stor_blocks</span><span class="p">(</span><span class="n">parse_stor_file</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">stor_file</span><span class="p">))</span>
 
     <span class="n">volumes</span> <span class="o">=</span> <span class="n">blocks</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
     <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">num_nodes</span><span class="p">):</span>
@@ -318,9 +364,13 @@
         <span class="n">areas</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">*=</span> <span class="bp">self</span><span class="o">.</span><span class="n">aperture</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">material_ids</span><span class="p">[</span><span class="n">index</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span> 
     <span class="n">blocks</span><span class="p">[</span><span class="mi">6</span><span class="p">]</span> <span class="o">=</span> <span class="n">areas</span> 
 
-    <span class="c1"># Also grab the first 3 header lines</span>
+    <span class="c1"># Keep the first 2 header lines; line 3 gets the number of coefficients</span>
+    <span class="c1"># now written (one per connection).</span>
     <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">stor_file</span><span class="p">,</span> <span class="s1">&#39;r&#39;</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
         <span class="n">header_lines</span> <span class="o">=</span> <span class="p">[</span><span class="nb">next</span><span class="p">(</span><span class="n">f</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">)]</span>
+    <span class="n">header_vals</span> <span class="o">=</span> <span class="n">header_lines</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">()</span>
+    <span class="n">header_vals</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">areas</span><span class="p">))</span>
+    <span class="n">header_lines</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="si">:</span><span class="s2">10d</span><span class="si">}</span><span class="s2">&quot;</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">header_vals</span><span class="p">)</span> <span class="o">+</span> <span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span>
     <span class="n">stor_out_file</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">stor_file</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">&#39;.stor&#39;</span><span class="p">,</span> <span class="s1">&#39;_vol_area.stor&#39;</span><span class="p">)</span>
     <span class="n">write_stor_file</span><span class="p">(</span><span class="n">stor_out_file</span><span class="p">,</span> <span class="n">header_lines</span><span class="p">,</span> <span class="n">blocks</span><span class="p">)</span>
 

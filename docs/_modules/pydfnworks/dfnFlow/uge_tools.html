@@ -5,14 +5,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>pydfnworks.dfnFlow.uge_tools &mdash; dfnWorks 2.13.1 (Released 9-12-2026) documentation</title>
+  <title>pydfnworks.dfnFlow.uge_tools &mdash; dfnWorks 2.14.0 (Released 21-12-2026) documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
 
   
       <script src="../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../_static/documentation_options.js?v=5e06ed3c"></script>
+      <script src="../../../_static/documentation_options.js?v=a703cde4"></script>
       <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/js/theme.js"></script>
@@ -126,21 +126,19 @@
 <span class="sd">a conforming mesh has no near-zero-area configuration of this kind.</span>
 
 <span class="sd">Correcting a bad value is only defensible when the mesh is *almost* conforming.</span>
-<span class="sd">Degenerate cells are an artifact of the relaxed meshing constraints used by rFram</span>
-<span class="sd">(see :mod:`pydfnworks.dfnGen.meshing.mesh_dfn`), and they show up mostly in dense</span>
-<span class="sd">networks and around triple intersections. So the module enforces a policy before</span>
-<span class="sd">it corrects anything:</span>
+<span class="sd">Degenerate cells show up mostly with the relaxed meshing constraints used by</span>
+<span class="sd">rFram (see :mod:`pydfnworks.dfnGen.meshing.mesh_dfn`), in dense networks and</span>
+<span class="sd">around triple intersections, but a handful can also appear with rFram off</span>
+<span class="sd">(FRAM on), as zero-length Voronoi edges just beyond the degenerate-edge</span>
+<span class="sd">tolerance. So the module enforces one policy before it corrects anything,</span>
+<span class="sd">whatever the rFram setting:</span>
 
-<span class="sd">    * rFram off and any invalid value  -&gt; hard error. A conforming mesh has no</span>
-<span class="sd">      business producing negative or non-finite coefficients; that is a meshing</span>
-<span class="sd">      failure, not an artifact to paper over.</span>
-<span class="sd">    * rFram unknown (``DFN.r_fram is None``, i.e. no parameter file was parsed,</span>
-<span class="sd">      as on a flow-only restart) and any invalid value -&gt; hard error asking for</span>
-<span class="sd">      it to be set. &quot;Unknown&quot; must not quietly become &quot;off&quot; or &quot;on&quot;.</span>
 <span class="sd">    * more than ``BAD_FRACTION_LIMIT`` of the cells *or* of the connections</span>
-<span class="sd">      invalid -&gt; hard error, regardless of rFram. The two fractions are tested</span>
-<span class="sd">      independently against their own totals.</span>
-<span class="sd">    * otherwise -&gt; correct, and log every offending cell and connection.</span>
+<span class="sd">      invalid -&gt; hard error. The two fractions are tested independently</span>
+<span class="sd">      against their own totals.</span>
+<span class="sd">    * otherwise -&gt; warn, log every offending cell and connection, and</span>
+<span class="sd">      correct. With rFram off an extra warning notes that the mesh was</span>
+<span class="sd">      expected to conform.</span>
 
 <span class="sd">Contents</span>
 <span class="sd">--------</span>
@@ -641,19 +639,18 @@
 <span class="sd">    log (``print_log`` at ``info`` level does both), then decides whether the</span>
 <span class="sd">    mesh may be corrected:</span>
 
-<span class="sd">      * rFram off and anything invalid -&gt; hard error.</span>
 <span class="sd">      * invalid cells or invalid connections above :data:`BAD_FRACTION_LIMIT` of</span>
 <span class="sd">        their own total -&gt; hard error, regardless of rFram.</span>
-<span class="sd">      * otherwise -&gt; return, and let the caller apply the correction.</span>
+<span class="sd">      * otherwise -&gt; warn and return, and let the caller apply the correction.</span>
+<span class="sd">        This includes rFram off (FRAM on) and rFram unknown.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">        self : object</span>
-<span class="sd">            DFN Class. Uses ``self.r_fram``, ``self.print_log``, and (when</span>
-<span class="sd">            available) ``self.material_ids`` to name the fracture a cell is on.</span>
-<span class="sd">            ``self.r_fram`` of ``None`` means &quot;not known&quot; -- it is only set when</span>
-<span class="sd">            a dfnGen parameter file has been parsed -- and is an error rather</span>
-<span class="sd">            than a silent &quot;off&quot;.</span>
+<span class="sd">            DFN Class. Uses ``self.r_fram`` (only to word the warning; ``None``</span>
+<span class="sd">            means not known, e.g. on a flow-only restart), ``self.print_log``,</span>
+<span class="sd">            and (when available) ``self.material_ids`` to name the fracture a</span>
+<span class="sd">            cell is on.</span>
 <span class="sd">        res : ScanResult</span>
 <span class="sd">            Output of :func:`scan_uge`.</span>
 
@@ -734,29 +731,6 @@
                 <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">f2</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">f2</span><span class="w"> </span><span class="ow">is</span><span class="w"> </span><span class="ow">not</span><span class="w"> </span><span class="kc">None</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">&#39;?&#39;</span><span class="si">}</span><span class="s2">&quot;</span>
                 <span class="sa">f</span><span class="s2">&quot;  area </span><span class="si">{</span><span class="n">area</span><span class="si">:</span><span class="s2"> .12e</span><span class="si">}</span><span class="s2">  [</span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s2">]&quot;</span><span class="p">)</span>
 
-    <span class="n">r_fram</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">&quot;r_fram&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">r_fram</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">print_log</span><span class="p">(</span>
-            <span class="s2">&quot;Error. Invalid geometric coefficients in the UGE file, but it is &quot;</span>
-            <span class="s2">&quot;not known whether rFram was used to build this mesh.</span><span class="se">\n</span><span class="s2">DFN.r_fram &quot;</span>
-            <span class="s2">&quot;is set from the dfnGen parameter file during dfn_gen; on a &quot;</span>
-            <span class="s2">&quot;flow-only restart from an existing mesh it is never set, so the &quot;</span>
-            <span class="s2">&quot;correction cannot be authorised automatically. Set DFN.r_fram &quot;</span>
-            <span class="s2">&quot;explicitly (True or False) before calling lagrit2pflotran.</span><span class="se">\n</span><span class="s2">&quot;</span>
-            <span class="s2">&quot;Exiting</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="s2">&quot;error&quot;</span><span class="p">)</span>
-
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">r_fram</span><span class="p">:</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">print_log</span><span class="p">(</span>
-            <span class="s2">&quot;Error. Invalid geometric coefficients in the UGE file with rFram &quot;</span>
-            <span class="s2">&quot;turned off.</span><span class="se">\n</span><span class="s2">With rFram off the mesh is expected to conform, so &quot;</span>
-            <span class="s2">&quot;negative or non-finite volumes and areas indicate a meshing &quot;</span>
-            <span class="s2">&quot;failure rather than a relaxed-constraint artifact, and are not &quot;</span>
-            <span class="s2">&quot;corrected. Values within the round-off tolerance &quot;</span>
-            <span class="sa">f</span><span class="s2">&quot;(|volume| &lt;= </span><span class="si">{</span><span class="n">res</span><span class="o">.</span><span class="n">vol_tol</span><span class="si">:</span><span class="s2">.3e</span><span class="si">}</span><span class="s2">, |area| &lt;= </span><span class="si">{</span><span class="n">res</span><span class="o">.</span><span class="n">area_tol</span><span class="si">:</span><span class="s2">.3e</span><span class="si">}</span><span class="s2">) &quot;</span>
-            <span class="sa">f</span><span class="s2">&quot;and degenerate Voronoi edges (|area| &lt;= </span><span class="si">{</span><span class="n">res</span><span class="o">.</span><span class="n">degen_tol</span><span class="si">:</span><span class="s2">.3e</span><span class="si">}</span><span class="s2">) &quot;</span>
-            <span class="s2">&quot;were already excluded. See the listing above for the offending &quot;</span>
-            <span class="s2">&quot;cells and connections.</span><span class="se">\n</span><span class="s2">Exiting</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="s2">&quot;error&quot;</span><span class="p">)</span>
-
     <span class="n">over</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="k">if</span> <span class="n">cell_frac</span> <span class="o">&gt;</span> <span class="n">BAD_FRACTION_LIMIT</span><span class="p">:</span>
         <span class="n">over</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;cells </span><span class="si">{</span><span class="mi">100</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">cell_frac</span><span class="si">:</span><span class="s2">0.4f</span><span class="si">}</span><span class="s2">%&quot;</span><span class="p">)</span>
@@ -772,10 +746,25 @@
             <span class="s2">&quot;correcting. This is common in dense networks and around triple &quot;</span>
             <span class="s2">&quot;intersections.</span><span class="se">\n</span><span class="s2">Exiting</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="s2">&quot;error&quot;</span><span class="p">)</span>
 
+    <span class="n">r_fram</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">&quot;r_fram&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">r_fram</span><span class="p">:</span>
+        <span class="n">mesher</span> <span class="o">=</span> <span class="s2">&quot;rFram is on&quot;</span>
+    <span class="k">elif</span> <span class="n">r_fram</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">mesher</span> <span class="o">=</span> <span class="s2">&quot;rFram setting is unknown (no dfnGen parameter file parsed)&quot;</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">mesher</span> <span class="o">=</span> <span class="s2">&quot;rFram is off&quot;</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">print_log</span><span class="p">(</span>
-        <span class="sa">f</span><span class="s2">&quot;--&gt; rFram is on and both fractions are below &quot;</span>
-        <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="mi">100</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">BAD_FRACTION_LIMIT</span><span class="si">:</span><span class="s2">0.2f</span><span class="si">}</span><span class="s2">%; correcting &quot;</span>
-        <span class="s2">&quot;(negative -&gt; absolute value, NaN/inf -&gt; smallest positive value).&quot;</span><span class="p">)</span>
+        <span class="sa">f</span><span class="s2">&quot;--&gt; </span><span class="si">{</span><span class="n">mesher</span><span class="si">}</span><span class="s2"> and both fractions are below &quot;</span>
+        <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="mi">100</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">BAD_FRACTION_LIMIT</span><span class="si">:</span><span class="s2">0.2f</span><span class="si">}</span><span class="s2">%; correcting the entries listed above &quot;</span>
+        <span class="s2">&quot;(negative -&gt; absolute value, NaN/inf -&gt; smallest positive value).&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;warning&quot;</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">r_fram</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">print_log</span><span class="p">(</span>
+            <span class="s2">&quot;--&gt; Note: with rFram off these are usually zero-length Voronoi &quot;</span>
+            <span class="s2">&quot;edges or sliver cells just beyond the round-off and degenerate-edge &quot;</span>
+            <span class="sa">f</span><span class="s2">&quot;tolerances (|volume| &lt;= </span><span class="si">{</span><span class="n">res</span><span class="o">.</span><span class="n">vol_tol</span><span class="si">:</span><span class="s2">.3e</span><span class="si">}</span><span class="s2">, |area| &lt;= &quot;</span>
+            <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">res</span><span class="o">.</span><span class="n">degen_tol</span><span class="si">:</span><span class="s2">.3e</span><span class="si">}</span><span class="s2">). If many appear, check the mesh near the &quot;</span>
+            <span class="s2">&quot;listed fractures.&quot;</span><span class="p">,</span> <span class="s2">&quot;warning&quot;</span><span class="p">)</span>
     <span class="k">return</span> <span class="kc">True</span>
 
 
@@ -794,9 +783,10 @@
 <span class="sd">        :func:`_report_scan` decides what happens. Every offending cell and</span>
 <span class="sd">        connection is written to the screen and the log. A correction (negative</span>
 <span class="sd">        -&gt; abs, NaN/inf -&gt; smallest positive fill, applied *before* any aperture</span>
-<span class="sd">        scaling) is only made when ``self.r_fram`` is True and fewer than</span>
+<span class="sd">        scaling) is made, with a warning, whenever fewer than</span>
 <span class="sd">        :data:`BAD_FRACTION_LIMIT` of the cells *and* of the connections are</span>
-<span class="sd">        invalid. Otherwise the run exits with an error. Values within the</span>
+<span class="sd">        invalid, whatever ``self.r_fram`` is. Otherwise the run exits with an</span>
+<span class="sd">        error. Values within the</span>
 <span class="sd">        round-off tolerance (:func:`roundoff_tolerances` of ``self.h``) and</span>
 <span class="sd">        connection areas within the degenerate-edge tolerance</span>
 <span class="sd">        (:func:`degenerate_tolerance`) count as zero, not as invalid, in every</span>
@@ -820,7 +810,7 @@
 <span class="sd">        Assumes the following instance variables exist:</span>
 <span class="sd">          - ``self.flow_solver`` (str): must be ``&quot;PFLOTRAN&quot;``.</span>
 <span class="sd">          - ``self.inp_file`` (str): used to derive the ``.uge`` file name.</span>
-<span class="sd">          - ``self.r_fram`` (bool): whether the feature-rejection mesher was used.</span>
+<span class="sd">          - ``self.r_fram`` (bool or None): whether rFram was used; only changes the wording of the warning.</span>
 <span class="sd">          - ``self.h`` (float): mesh resolution, for the round-off tolerance</span>
 <span class="sd">            (falls back to :data:`ROUNDOFF_ABS` when not a number).</span>
 <span class="sd">          - ``self.material_ids`` (list[int]): material id per cell.</span>

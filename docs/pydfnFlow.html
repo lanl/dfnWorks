@@ -6,14 +6,14 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>pydfnworks: dfnFlow &mdash; dfnWorks 2.13.1 (Released 9-12-2026) documentation</title>
+  <title>pydfnworks: dfnFlow &mdash; dfnWorks 2.14.0 (Released 21-12-2026) documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
 
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=5e06ed3c"></script>
+      <script src="_static/documentation_options.js?v=a703cde4"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/js/theme.js"></script>
@@ -394,10 +394,8 @@ times from the group names, converted to seconds.</p></li>
 </ul>
 <p>Values more negative than these tolerances, and <code class="docutils literal notranslate"><span class="pre">NaN</span></code> or infinite values, are invalid. The following policy is applied to them:</p>
 <ul class="simple">
-<li><p><a class="reference internal" href="dfngen.html#rfram"><span class="std std-ref">rFram</span></a> off and any invalid value: the run stops with an error. A conforming mesh should not produce invalid coefficients.</p></li>
-<li><p>rFram unknown (no parameter file was parsed, e.g., a flow-only restart) and any invalid value: the run stops and asks for <code class="docutils literal notranslate"><span class="pre">DFN.r_fram</span></code> to be set.</p></li>
-<li><p>More than 1% of the cells or more than 1% of the connections invalid: the run stops, regardless of rFram.</p></li>
-<li><p>Otherwise: negative values are replaced by their absolute value, non-finite values by the smallest positive value, and every corrected cell and connection is written to the log.</p></li>
+<li><p>More than 1% of the cells or more than 1% of the connections invalid: the run stops, regardless of <a class="reference internal" href="dfngen.html#rfram"><span class="std std-ref">rFram</span></a>. Remesh (smaller <code class="docutils literal notranslate"><span class="pre">h</span></code> or a less dense network) rather than correcting.</p></li>
+<li><p>Otherwise: a warning is issued, negative values are replaced by their absolute value, non-finite values by the smallest positive value, and every corrected cell and connection is written to the log. This applies with rFram on, with rFram off (FRAM on), and when the rFram setting is unknown (e.g., a flow-only restart). With rFram off an extra warning notes that the mesh was expected to conform; a handful of entries just beyond the degenerate-edge tolerance is normal there, but many indicate a meshing problem near the listed fractures.</p></li>
 </ul>
 <p>For <code class="docutils literal notranslate"><span class="pre">dim=3</span></code> (default) the corrected volumes and areas are multiplied by the fracture aperture and written to <code class="docutils literal notranslate"><span class="pre">full_mesh_vol_area.uge</span></code>. For <code class="docutils literal notranslate"><span class="pre">dim=2</span></code> the aperture conversion is skipped.</p>
 <p id="module-pydfnworks.dfnFlow.uge_tools">UGE-correction utilities for dfnWorks / PFLOTRAN.</p>
@@ -435,22 +433,20 @@ connection. The tolerance is <code class="xref py py-data docutils literal notra
 <code class="xref py py-func docutils literal notranslate"><span class="pre">degenerate_tolerance()</span></code>. Cell volumes get no such tier: a Voronoi cell of
 a conforming mesh has no near-zero-area configuration of this kind.</p>
 <p>Correcting a bad value is only defensible when the mesh is <em>almost</em> conforming.
-Degenerate cells are an artifact of the relaxed meshing constraints used by rFram
-(see <code class="xref py py-mod docutils literal notranslate"><span class="pre">pydfnworks.dfnGen.meshing.mesh_dfn</span></code>), and they show up mostly in dense
-networks and around triple intersections. So the module enforces a policy before
-it corrects anything:</p>
+Degenerate cells show up mostly with the relaxed meshing constraints used by
+rFram (see <code class="xref py py-mod docutils literal notranslate"><span class="pre">pydfnworks.dfnGen.meshing.mesh_dfn</span></code>), in dense networks and
+around triple intersections, but a handful can also appear with rFram off
+(FRAM on), as zero-length Voronoi edges just beyond the degenerate-edge
+tolerance. So the module enforces one policy before it corrects anything,
+whatever the rFram setting:</p>
 <blockquote>
 <div><ul class="simple">
-<li><p>rFram off and any invalid value  -&gt; hard error. A conforming mesh has no
-business producing negative or non-finite coefficients; that is a meshing
-failure, not an artifact to paper over.</p></li>
-<li><p>rFram unknown (<code class="docutils literal notranslate"><span class="pre">DFN.r_fram</span> <span class="pre">is</span> <span class="pre">None</span></code>, i.e. no parameter file was parsed,
-as on a flow-only restart) and any invalid value -&gt; hard error asking for
-it to be set. “Unknown” must not quietly become “off” or “on”.</p></li>
 <li><p>more than <code class="docutils literal notranslate"><span class="pre">BAD_FRACTION_LIMIT</span></code> of the cells <em>or</em> of the connections
-invalid -&gt; hard error, regardless of rFram. The two fractions are tested
-independently against their own totals.</p></li>
-<li><p>otherwise -&gt; correct, and log every offending cell and connection.</p></li>
+invalid -&gt; hard error. The two fractions are tested independently
+against their own totals.</p></li>
+<li><p>otherwise -&gt; warn, log every offending cell and connection, and
+correct. With rFram off an extra warning notes that the mesh was
+expected to conform.</p></li>
 </ul>
 </div></blockquote>
 <section id="contents">
@@ -493,9 +489,10 @@ aperture, writing <code class="docutils literal notranslate"><span class="pre">&
 <code class="xref py py-func docutils literal notranslate"><span class="pre">_report_scan()</span></code> decides what happens. Every offending cell and
 connection is written to the screen and the log. A correction (negative
 -&gt; abs, NaN/inf -&gt; smallest positive fill, applied <em>before</em> any aperture
-scaling) is only made when <code class="docutils literal notranslate"><span class="pre">self.r_fram</span></code> is True and fewer than
+scaling) is made, with a warning, whenever fewer than
 <code class="xref py py-data docutils literal notranslate"><span class="pre">BAD_FRACTION_LIMIT</span></code> of the cells <em>and</em> of the connections are
-invalid. Otherwise the run exits with an error. Values within the
+invalid, whatever <code class="docutils literal notranslate"><span class="pre">self.r_fram</span></code> is. Otherwise the run exits with an
+error. Values within the
 round-off tolerance (<code class="xref py py-func docutils literal notranslate"><span class="pre">roundoff_tolerances()</span></code> of <code class="docutils literal notranslate"><span class="pre">self.h</span></code>) and
 connection areas within the degenerate-edge tolerance
 (<code class="xref py py-func docutils literal notranslate"><span class="pre">degenerate_tolerance()</span></code>) count as zero, not as invalid, in every
@@ -519,7 +516,7 @@ branch, and are written out unchanged.</p></li>
 <dt>Assumes the following instance variables exist:</dt><dd><ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">self.flow_solver</span></code> (str): must be <code class="docutils literal notranslate"><span class="pre">&quot;PFLOTRAN&quot;</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">self.inp_file</span></code> (str): used to derive the <code class="docutils literal notranslate"><span class="pre">.uge</span></code> file name.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">self.r_fram</span></code> (bool): whether the feature-rejection mesher was used.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">self.r_fram</span></code> (bool or None): whether rFram was used; only changes the wording of the warning.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">self.h</span></code> (float): mesh resolution, for the round-off tolerance
 (falls back to <code class="xref py py-data docutils literal notranslate"><span class="pre">ROUNDOFF_ABS</span></code> when not a number).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">self.material_ids</span></code> (list[int]): material id per cell.</p></li>
