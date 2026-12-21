@@ -57,6 +57,7 @@ def load_manifest(path):
         case.setdefault("stages", [])
         case.setdefault("expect_files", [])
         case.setdefault("tolerances", {})
+        case.setdefault("ignore_metrics", [])
         case.setdefault("requires", pf.requires_for_stages(case["stages"]))
         src = Path(case["source"])
         if src.is_absolute():
@@ -114,6 +115,8 @@ def run_case(case, env_check, run_dir, args):
 
     r["log_errors"] = runner.scan_log_for_errors(log_path)
     found_metrics, missing = metrics.collect(case["stages"], scratch, outdir)
+    ignored = set(case["ignore_metrics"])
+    found_metrics = {k: v for k, v in found_metrics.items() if k not in ignored}
     for extra in case["expect_files"]:
         if not list(scratch.glob(extra)):
             missing.append(extra)
@@ -132,6 +135,7 @@ def run_case(case, env_check, run_dir, args):
     baseline = compare.load_baseline(BASELINES_DIR, case["name"])
     if baseline:
         r["baseline_time_s"] = baseline.get("time_s")
+        baseline["metrics"] = {k: v for k, v in baseline.get("metrics", {}).items() if k not in ignored}
 
     if failed:
         r.update(status="FAIL", message="; ".join(failed))

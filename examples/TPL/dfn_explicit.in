@@ -7,9 +7,6 @@ SIMULATION
   PROCESS_MODELS
     SUBSURFACE_FLOW flow
       MODE RICHARDS
-      OPTIONS
-        STEADY_STATE
-      /
     /
   /
 END
