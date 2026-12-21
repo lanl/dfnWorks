@@ -65,6 +65,9 @@ write more than one job directory.
    Integers must match exactly; floats use a relative tolerance per stage
    (gen 1e-6, pflotran 1e-4, dfntrans 1e-3, graph and bigrafv 1e-6). Override per case with
    `tolerances = { "pflotran" = 1e-3 }` or a full metric name in the manifest.
+   A metric that does not measure the case (e.g. a total dominated by a start-up
+   transient) can be left out of the baseline and the comparison with
+   `ignore_metrics = ["pflotran.dfn_explicit.inflow_water_mass_kg"]`.
 
 ## Baselines
 

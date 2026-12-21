@@ -14,6 +14,7 @@
 # requires     preflight keys; derived from stages unless given
 # expect_files extra glob patterns (relative to scratch) that must exist
 # tolerances   {metric_or_stage = rel_tol} overrides of harness/compare.py defaults
+# ignore_metrics  full metric names left out of the baseline and the comparison
 # timeout      seconds (default below)
 
 [defaults]
@@ -103,6 +104,10 @@ source = "layers"
 stages = ["gen", "mesh", "report", "pflotran"]
 expect_files = ["**/pflotran_vtu_outputs/*.pvd"]
 timeout = 900
+# The cumulative totals are set by PFLOTRAN's first step (a net loss of ~3.5e7 kg
+# from a domain holding 3 kg), not by the steady flow; the rates are checked.
+ignore_metrics = ["pflotran.dfn_explicit.inflow_water_mass_kg",
+                  "pflotran.dfn_explicit.outflow_water_mass_kg"]
 
 [cases.polygon_domain_boundary]
 tier = "baseline"
