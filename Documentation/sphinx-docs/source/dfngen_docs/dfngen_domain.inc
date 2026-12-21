@@ -485,7 +485,7 @@ Example:
 
     DFN.params['rFram']['value'] = True
 
-.. warning:: Meshes generated with rFram can contain a small number of degenerate cells. Before running PFLOTRAN, pydfnworks checks the mesh. Invalid cell volumes and connection areas are corrected only if rFram was on *and* fewer than 1% of the cells and of the connections are invalid. Otherwise the run stops with an error. See :ref:`dfnWorks-python-chapter-dfnFlow`.
+.. warning:: Meshes generated with rFram can contain a small number of degenerate cells. Before running PFLOTRAN, pydfnworks checks the mesh. Invalid cell volumes and connection areas are corrected, with a warning, as long as fewer than 1% of the cells and of the connections are invalid; otherwise the run stops with an error. This applies whether rFram is on or off. See :ref:`dfnWorks-python-chapter-dfnFlow`.
 
 ----
 
