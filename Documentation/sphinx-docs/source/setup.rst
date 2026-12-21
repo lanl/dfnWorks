@@ -283,9 +283,9 @@ Delaunay triangulation is implemented so that fracture intersections are
 coincident with triangle edges in the mesh and Voronoi control volumes are 
 suitable for finite volume flow solvers such as FEHM and PFLOTRAN.
 
-.. _LaGriT: https://lagrit.lanl.gov
+.. _LaGriT: https://github.com/lanl/LaGriT
 
-dfnWorks v2.8 and newer requires LaGriT v3.3. DFM meshing (``mesh_dfm``) requires LaGriT built with Exodus support.
+dfnWorks v2.14 and newer requires LaGriT v3.4. DFM meshing (``mesh_dfm``) requires LaGriT built with Exodus support.
 
 PFLOTRAN
 ********

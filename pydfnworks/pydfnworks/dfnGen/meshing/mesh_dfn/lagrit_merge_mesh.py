@@ -192,12 +192,12 @@ dump / lagrit / full_mesh.lg / mo_all
                 self.print_log(f"--> Dumping output for {self.flow_solver}")
                 lagrit_input += """
     dump / pflotran / full_mesh / mo_all / nofilter_zero
-    dump / stor / full_mesh / mo_all / ascii
+    dump / stor / full_mesh / mo_all / ascii / nofilter_zero
         """
             elif self.flow_solver == "FEHM":
                 self.print_log(f"--> Dumping output for {self.flow_solver}")
                 lagrit_input += """
-    dump / stor / full_mesh / mo_all / ascii
+    dump / stor / full_mesh / mo_all / ascii / nofilter_zero
     dump / coord / full_mesh / mo_all 
     # matid start at 1, but we need them to start at 7 for FEHM due to zone files
     # So we do a little addition

@@ -37,21 +37,19 @@ connection. The tolerance is :data:`DEGENERATE_REL` times ``h``
 a conforming mesh has no near-zero-area configuration of this kind.
 
 Correcting a bad value is only defensible when the mesh is *almost* conforming.
-Degenerate cells are an artifact of the relaxed meshing constraints used by rFram
-(see :mod:`pydfnworks.dfnGen.meshing.mesh_dfn`), and they show up mostly in dense
-networks and around triple intersections. So the module enforces a policy before
-it corrects anything:
+Degenerate cells show up mostly with the relaxed meshing constraints used by
+rFram (see :mod:`pydfnworks.dfnGen.meshing.mesh_dfn`), in dense networks and
+around triple intersections, but a handful can also appear with rFram off
+(FRAM on), as zero-length Voronoi edges just beyond the degenerate-edge
+tolerance. So the module enforces one policy before it corrects anything,
+whatever the rFram setting:
 
-    * rFram off and any invalid value  -> hard error. A conforming mesh has no
-      business producing negative or non-finite coefficients; that is a meshing
-      failure, not an artifact to paper over.
-    * rFram unknown (``DFN.r_fram is None``, i.e. no parameter file was parsed,
-      as on a flow-only restart) and any invalid value -> hard error asking for
-      it to be set. "Unknown" must not quietly become "off" or "on".
     * more than ``BAD_FRACTION_LIMIT`` of the cells *or* of the connections
-      invalid -> hard error, regardless of rFram. The two fractions are tested
-      independently against their own totals.
-    * otherwise -> correct, and log every offending cell and connection.
+      invalid -> hard error. The two fractions are tested independently
+      against their own totals.
+    * otherwise -> warn, log every offending cell and connection, and
+      correct. With rFram off an extra warning notes that the mesh was
+      expected to conform.
 
 Contents
 --------
@@ -552,19 +550,18 @@ def _report_scan(self, res):
     log (``print_log`` at ``info`` level does both), then decides whether the
     mesh may be corrected:
 
-      * rFram off and anything invalid -> hard error.
       * invalid cells or invalid connections above :data:`BAD_FRACTION_LIMIT` of
         their own total -> hard error, regardless of rFram.
-      * otherwise -> return, and let the caller apply the correction.
+      * otherwise -> warn and return, and let the caller apply the correction.
+        This includes rFram off (FRAM on) and rFram unknown.
 
     Parameters
     ----------
         self : object
-            DFN Class. Uses ``self.r_fram``, ``self.print_log``, and (when
-            available) ``self.material_ids`` to name the fracture a cell is on.
-            ``self.r_fram`` of ``None`` means "not known" -- it is only set when
-            a dfnGen parameter file has been parsed -- and is an error rather
-            than a silent "off".
+            DFN Class. Uses ``self.r_fram`` (only to word the warning; ``None``
+            means not known, e.g. on a flow-only restart), ``self.print_log``,
+            and (when available) ``self.material_ids`` to name the fracture a
+            cell is on.
         res : ScanResult
             Output of :func:`scan_uge`.
 
@@ -645,29 +642,6 @@ def _report_scan(self, res):
                 f"{f2 if f2 is not None else '?'}"
                 f"  area {area: .12e}  [{kind}]")
 
-    r_fram = getattr(self, "r_fram", None)
-    if r_fram is None:
-        self.print_log(
-            "Error. Invalid geometric coefficients in the UGE file, but it is "
-            "not known whether rFram was used to build this mesh.\nDFN.r_fram "
-            "is set from the dfnGen parameter file during dfn_gen; on a "
-            "flow-only restart from an existing mesh it is never set, so the "
-            "correction cannot be authorised automatically. Set DFN.r_fram "
-            "explicitly (True or False) before calling lagrit2pflotran.\n"
-            "Exiting\n", "error")
-
-    if not r_fram:
-        self.print_log(
-            "Error. Invalid geometric coefficients in the UGE file with rFram "
-            "turned off.\nWith rFram off the mesh is expected to conform, so "
-            "negative or non-finite volumes and areas indicate a meshing "
-            "failure rather than a relaxed-constraint artifact, and are not "
-            "corrected. Values within the round-off tolerance "
-            f"(|volume| <= {res.vol_tol:.3e}, |area| <= {res.area_tol:.3e}) "
-            f"and degenerate Voronoi edges (|area| <= {res.degen_tol:.3e}) "
-            "were already excluded. See the listing above for the offending "
-            "cells and connections.\nExiting\n", "error")
-
     over = []
     if cell_frac > BAD_FRACTION_LIMIT:
         over.append(f"cells {100 * cell_frac:0.4f}%")
@@ -683,10 +657,25 @@ def _report_scan(self, res):
             "correcting. This is common in dense networks and around triple "
             "intersections.\nExiting\n", "error")
 
+    r_fram = getattr(self, "r_fram", None)
+    if r_fram:
+        mesher = "rFram is on"
+    elif r_fram is None:
+        mesher = "rFram setting is unknown (no dfnGen parameter file parsed)"
+    else:
+        mesher = "rFram is off"
     self.print_log(
-        f"--> rFram is on and both fractions are below "
-        f"{100 * BAD_FRACTION_LIMIT:0.2f}%; correcting "
-        "(negative -> absolute value, NaN/inf -> smallest positive value).")
+        f"--> {mesher} and both fractions are below "
+        f"{100 * BAD_FRACTION_LIMIT:0.2f}%; correcting the entries listed above "
+        "(negative -> absolute value, NaN/inf -> smallest positive value).",
+        "warning")
+    if r_fram is False:
+        self.print_log(
+            "--> Note: with rFram off these are usually zero-length Voronoi "
+            "edges or sliver cells just beyond the round-off and degenerate-edge "
+            f"tolerances (|volume| <= {res.vol_tol:.3e}, |area| <= "
+            f"{res.degen_tol:.3e}). If many appear, check the mesh near the "
+            "listed fractures.", "warning")
     return True
 
 
@@ -703,9 +692,10 @@ def correct_uge_file(self, dim=3):
         :func:`_report_scan` decides what happens. Every offending cell and
         connection is written to the screen and the log. A correction (negative
         -> abs, NaN/inf -> smallest positive fill, applied *before* any aperture
-        scaling) is only made when ``self.r_fram`` is True and fewer than
+        scaling) is made, with a warning, whenever fewer than
         :data:`BAD_FRACTION_LIMIT` of the cells *and* of the connections are
-        invalid. Otherwise the run exits with an error. Values within the
+        invalid, whatever ``self.r_fram`` is. Otherwise the run exits with an
+        error. Values within the
         round-off tolerance (:func:`roundoff_tolerances` of ``self.h``) and
         connection areas within the degenerate-edge tolerance
         (:func:`degenerate_tolerance`) count as zero, not as invalid, in every
@@ -729,7 +719,7 @@ def correct_uge_file(self, dim=3):
         Assumes the following instance variables exist:
           - ``self.flow_solver`` (str): must be ``"PFLOTRAN"``.
           - ``self.inp_file`` (str): used to derive the ``.uge`` file name.
-          - ``self.r_fram`` (bool): whether the feature-rejection mesher was used.
+          - ``self.r_fram`` (bool or None): whether rFram was used; only changes the wording of the warning.
           - ``self.h`` (float): mesh resolution, for the round-off tolerance
             (falls back to :data:`ROUNDOFF_ABS` when not a number).
           - ``self.material_ids`` (list[int]): material id per cell.

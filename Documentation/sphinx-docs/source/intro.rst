@@ -63,7 +63,17 @@ for modeling subsurface flow and transport. Computers & Geosciences, 84,
 Versions
 -------------------
 
-v2.13.1 - Current
+v2.14.0 - Current
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+- Requires LaGriT v3.4. LaGriT v3.4 computes control volumes with cv_dual by default, which writes compressed ``.stor`` files (each distinct coefficient written once) and leaves zero-area connections out of the ``.stor``
+- DFNTrans reads compressed ``.stor`` files through the coefficient pointers
+- ``correct_stor_file`` (FEHM) reads compressed ``.stor`` files and writes one coefficient per connection, each scaled by its own aperture
+- Meshing writes the ``.stor`` with ``nofilter_zero``, so it keeps the zero-area connections the ``.uge`` keeps
+- ``fehm_example`` starts from a hydrostatic initial pressure; the TPL example runs PFLOTRAN transient
+- Regression suite: per-case ``ignore_metrics`` key; baselines re-recorded with LaGriT v3.4
+
+v2.13.1
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 - BiGraFV (``DFN.bigrafv()``): writes the bipartite graph of a DFN as a PFLOTRAN explicit unstructured grid (``.uge``), with one cell per fracture and one face per intersection, plus the six boundary ``.ex`` files and ``dfn_properties.h5``, so PFLOTRAN flow and reactive transport run on the graph without meshing. See :ref:`BiGraFV` and Sutton, Hyman and Navarre-Sitchler (`arXiv:2612.02836 <https://arxiv.org/abs/2612.02836>`_). Contributed by Collin R. Sutton and Alexis Navarre-Sitchler (Colorado School of Mines)

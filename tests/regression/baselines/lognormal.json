@@ -1,16 +1,16 @@
 {
   "case": "lognormal",
-  "created": "2026-11-16T15:00:30",
-  "git": "16b16b8a",
+  "created": "2026-12-21T11:39:25",
+  "git": "ef425744",
   "host": "pn2408477.lanl.gov",
   "metrics": {
-    "dfntrans.length_mean": 37.724031892124046,
+    "dfntrans.length_mean": 37.32301607667943,
     "dfntrans.n_particles": 158,
     "dfntrans.total_number_p": 158,
-    "dfntrans.travel_time.mean": 0.23995554066064456,
-    "dfntrans.travel_time.p10": 0.0070864639802518,
-    "dfntrans.travel_time.p50": 0.023449687118270002,
-    "dfntrans.travel_time.p90": 0.5119418288136506,
+    "dfntrans.travel_time.mean": 0.1945413090590171,
+    "dfntrans.travel_time.p10": 0.0070864638428473,
+    "dfntrans.travel_time.p50": 0.022284642707085002,
+    "dfntrans.travel_time.p90": 0.49561942663325004,
     "gen.final_fractures": 64,
     "gen.intersection_length": 541.173,
     "gen.intersections_shortened": 34,
@@ -28,8 +28,8 @@
     "pflotran.dfn_explicit.inflow_water_mass_kg": -0.0,
     "pflotran.dfn_explicit.inflow_water_mass_kg_d": 324.040357,
     "pflotran.dfn_explicit.outflow_water_mass_kg": -0.0,
-    "pflotran.dfn_explicit.outflow_water_mass_kg_d": -324.039984
+    "pflotran.dfn_explicit.outflow_water_mass_kg_d": -324.040388
   },
-  "pydfnworks": "2.12.1",
-  "time_s": 16.7
+  "pydfnworks": "2.13.1",
+  "time_s": 15.79
 }

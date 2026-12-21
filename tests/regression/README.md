@@ -65,6 +65,9 @@ write more than one job directory.
    Integers must match exactly; floats use a relative tolerance per stage
    (gen 1e-6, pflotran 1e-4, dfntrans 1e-3, graph and bigrafv 1e-6). Override per case with
    `tolerances = { "pflotran" = 1e-3 }` or a full metric name in the manifest.
+   A metric that does not measure the case (e.g. a total dominated by a start-up
+   transient) can be left out of the baseline and the comparison with
+   `ignore_metrics = ["pflotran.dfn_explicit.inflow_water_mass_kg"]`.
 
 ## Baselines
 
@@ -117,9 +120,10 @@ to 180.0001 degrees, so the four nodes are cocircular to within LaGriT's
 reconnection tolerance and the edge length is zero with an arbitrary sign. The
 same mesh's smallest *positive* areas (1e-6 to 5e-6) come from the same kind of
 quad. `uge_tools` accepts negative areas with |area| <= 1e-5 h as degenerate
-edges (logged as a WARNING, one line per connection, left unchanged) rather
-than failing the rFram-off check, so the case runs through PFLOTRAN and
-DFNTrans. A value more negative than that still fails with rFram off.
+edges (logged as a WARNING, one line per connection, left unchanged), so the
+case runs through PFLOTRAN and DFNTrans. A value more negative than that is
+corrected with a warning (rFram on or off); the run only stops when more than
+1% of the cells or connections are invalid.
 
 Examples whose drivers live only on feature branches (tough, dfntrans2,
 edfm_tpl, thermal_graph_transport, thermal_spacing_optimization) are not in the
